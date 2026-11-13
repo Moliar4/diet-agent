@@ -57,7 +57,7 @@
 
 ### 3.1 上传/更新体检指标
 *   **路径**：`POST /api/user/health-report`
-*   **说明**：前端通过表单或直接填写指标提交（简化版，不处理PDF解析）。
+*   **说明**：前端通过表单直接填写指标提交；也可先调用 3.2 上传报告自动识别，用户核对后再调用本接口保存。
 *   **请求体**：
     ```json
     {
@@ -71,7 +71,36 @@
     ```
 *   **响应体**：`data` 为 null，提示保存成功。
 
-### 3.2 设置口味偏好与禁忌
+### 3.2 上传体检报告并识别指标
+*   **路径**：`POST /api/user/health-report/upload`
+*   **请求格式**：`multipart/form-data`
+*   **请求参数**：
+    *   `file`: 报告文件 (File)，支持 JPG / PNG / PDF，单个文件不超过 10MB
+*   **说明**：后端对图片做 OCR、对 PDF 做文本解析，返回结构化指标；前端仅负责回填表单，用户核对后再调用 3.1 保存。
+*   **响应体**：
+    ```json
+    {
+      "code": 200,
+      "message": "报告识别完成",
+      "data": {
+        "report_id": 12,
+        "file_name": "2026体检报告.pdf",
+        "file_type": "pdf",
+        "extracted": {
+          "blood_glucose": 6.1,
+          "systolic_bp": 138,
+          "diastolic_bp": 88,
+          "uric_acid": 445,
+          "cholesterol": 5.6
+        },
+        "recognized_fields": ["血糖", "收缩压", "舒张压", "尿酸", "总胆固醇"],
+        "summary": "已从 PDF 中识别 5 项指标，请核对后保存"
+      }
+    }
+    ```
+*   **识别失败**：`code=400`，`message` 说明失败原因（如图片模糊、格式不支持、未识别到指标），前端提示用户手动填写。
+
+### 3.3 设置口味偏好与禁忌
 *   **路径**：`POST /api/user/preferences`
 *   **请求体**：
     ```json
@@ -127,6 +156,8 @@
 ---
 
 ## 5. 多模态对话与运动推荐模块 (Chat & Action) 🔥核心
+
+> 前端已将本模块与 AI 营养师合并到同一个 `/consult` 页面：纯文字走 `/api/agent/chat`，带图片走 `/api/chat/analyze`。配置 `VISION_MODEL` 后，菜名识别和 `agent_reply` 都会复用同一个 `LLM_API_KEY`；未配置视觉模型时回退到内置菜品规则。
 
 ### 5.1 拍照对话与营养分析
 *   **路径**：`POST /api/chat/analyze`
@@ -212,5 +243,85 @@
       }
     }
     ```
+---
+
+## 7. 10.pdf 复现接口（FastAPI）
+
+以下接口与第 3–6 节的兼容接口并存，后端实现位于 `backend/routers/`，统一返回 `{ code, message, data }`。
+
+### 7.1 用户与体征
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/users/` | 创建用户 |
+| GET | `/api/users/{user_id}` | 获取用户资料（含 BMI） |
+| PUT | `/api/users/{user_id}` | 更新用户资料 |
+| POST | `/api/health/{user_id}` | 保存体检报告（完整字段） |
+| GET | `/api/health/{user_id}` | 获取最新体检报告 |
+| GET | `/api/health/{user_id}/history` | 体检报告历史 |
+| GET | `/api/preferences/{user_id}` | 获取口味偏好 |
+| POST / PUT | `/api/preferences/{user_id}` | 保存口味偏好 |
+
+### 7.2 智能食谱
+
+*   **生成**：`POST /api/meal-plans/generate/{user_id}`，请求体可选 `{ "plan_name": "一周轻食计划" }`
+*   **列表**：`GET /api/meal-plans/{user_id}`
+*   **详情**：`GET /api/meal-plans/detail/{plan_id}`
+*   **删除**：`DELETE /api/meal-plans/detail/{plan_id}`
+
+详情中的每一天包含三餐，每餐提供 **3 个可替换推荐**：
+
+```json
+{
+  "id": 1,
+  "title": "AI 智能周食谱",
+  "health_summary": {
+    "issues": ["高血糖", "高尿酸"],
+    "summary": "结合最近一次体检，已规避相关风险食物，并优先低盐 / 低 GI 选项。"
+  },
+  "nutrition_goals": {
+    "daily_calories": 1400,
+    "protein_g": 81,
+    "carbs_g": 181,
+    "fat_g": 39
+  },
+  "days": [
+    {
+      "day": "周一",
+      "meals": [
+        {
+          "meal_type": "早餐",
+          "options": [
+            { "dish_name": "燕麦牛奶 + 水煮蛋", "calories": 320, "protein": 18, "carbs": 42, "fat": 9, "tags": ["低GI"] },
+            { "dish_name": "全麦三明治 + 无糖豆浆", "calories": 310, "protein": 16, "carbs": 44, "fat": 8, "tags": ["低GI"] },
+            { "dish_name": "紫薯 + 无糖酸奶 + 坚果", "calories": 330, "protein": 14, "carbs": 45, "fat": 11, "tags": ["低GI"] }
+          ]
+        }
+      ]
+    }
+  ],
+  "shopping_list": [
+    {
+      "category": "蛋白质",
+      "items": [
+        { "name": "鸡胸肉", "amount": "约 5 份" },
+        { "name": "鸡蛋", "amount": "约 7 份" }
+      ]
+    }
+  ]
+}
 ```
 
+`shopping_list` 由 Agent 在生成食谱时一并产出；未配置大模型时，后端会从 7 天菜名中提取高频食材生成规则版清单。
+
+### 7.3 AI 营养师
+
+*   **问答**：`POST /api/agent/chat/{user_id}`，请求体 `{ "message": "尿酸高能不能吃虾" }`
+    *   响应 `data`：`{ "reply": "...", "answer": "...", "sources": ["高尿酸饮食建议"], "issues": ["高尿酸"], "agent": { "engine": "langgraph | sequential", "used_llm": true } }`
+*   **体检解读**：`POST /api/agent/analyze/{user_id}`
+    *   响应 `data`：`{ "analysis": "...", "issues": ["高血糖", "高尿酸"], "report": { ... }, "sources": [...], "agent": { ... } }`
+*   **运行状态**：`GET /api/agent/status`
+    *   响应 `data`：`{ "langgraph_available": false, "llm_configured": false, "embedding_configured": false, "vision_model": null, "vector_store": "keyword" }`
+
+Agent 工作流位于根目录 `agent/`（状态 → 请求分类 → RAG → Prompt → LLM → 结构化输出 → 回退）。未配置 `LLM_API_KEY` 时，后端使用内置知识库做关键词检索并返回可复现的规则回答；配置后自动切到大模型。未安装 LangGraph 时使用相同节点顺序的顺序执行器，安装 `requirements-agent.txt` 后自动启用 `StateGraph`。
+```

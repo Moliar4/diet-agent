@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>diet-agent · 暖橙食欲风</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body class="theme-orange">
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-name">diet-agent</span>
+        <span class="tagline">懂你的体检报告，更懂你的中国胃</span>
+      </div>
+      <div class="user">
+        <span class="avatar">A</span>
+        <span>刘同学</span>
+      </div>
+    </header>
+
+    <div class="page-head">
+      <h1>下午好，刘同学</h1>
+      <p>11月13日 星期四 · 本周计划进行到第 4 天</p>
+    </div>
+
+    <section class="stats">
+      <div class="card stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          今日摄入
+        </div>
+        <div class="stat-value">1,350<span class="unit">kcal</span></div>
+        <div class="stat-note">目标 1,400 kcal</div>
+      </div>
+
+      <div class="card stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+          剩余额度
+        </div>
+        <div class="stat-value">50<span class="unit">kcal</span></div>
+        <div class="stat-note warn">晚餐请控制在 400 kcal 内</div>
+      </div>
+
+      <div class="card stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          当前体重
+        </div>
+        <div class="stat-value">65.5<span class="unit">kg</span></div>
+        <div class="stat-note good">较上周 −0.8 kg</div>
+      </div>
+
+      <div class="card stat">
+        <div class="stat-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+          今日步数
+        </div>
+        <div class="stat-value">8,500<span class="unit">步</span></div>
+        <div class="stat-note">目标 10,000 步</div>
+      </div>
+    </section>
+
+    <section class="grid-main">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">热量与营养</h2>
+          <span class="card-sub">今日 · 14:20 更新</span>
+        </div>
+        <div class="chart-body">
+          <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="今日热量 1350 / 1400 千卡">
+            <circle cx="80" cy="80" r="62" fill="none" stroke="var(--track)" stroke-width="14"/>
+            <circle cx="80" cy="80" r="62" fill="none" stroke="var(--primary)" stroke-width="14"
+                    stroke-linecap="round" stroke-dasharray="376 390"
+                    transform="rotate(-90 80 80)"/>
+            <text x="80" y="76" text-anchor="middle" class="donut-num">1,350</text>
+            <text x="80" y="95" text-anchor="middle" class="donut-label">/ 1,400 kcal</text>
+          </svg>
+
+          <div class="macro-list">
+            <div class="macro">
+              <div class="macro-top"><span>蛋白质</span><span class="macro-val">88 / 100 g</span></div>
+              <div class="bar"><span style="width:88%"></span></div>
+            </div>
+            <div class="macro">
+              <div class="macro-top"><span>碳水</span><span class="macro-val">160 / 170 g</span></div>
+              <div class="bar"><span style="width:94%"></span></div>
+            </div>
+            <div class="macro">
+              <div class="macro-top"><span>脂肪</span><span class="macro-val">48 / 50 g</span></div>
+              <div class="bar"><span style="width:96%"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">今日饮食计划</h2>
+          <span class="card-sub">周四</span>
+        </div>
+        <div class="plan-list">
+          <div class="meal">
+            <span class="meal-time">早餐</span>
+            <div class="meal-body">
+              <div class="meal-name">燕麦牛奶 + 水煮蛋</div>
+              <div class="meal-meta">08:10 已记录</div>
+            </div>
+            <div class="meal-side">
+              <span class="pill">已完成</span>
+              <span class="meal-kcal">320</span>
+            </div>
+          </div>
+          <div class="meal">
+            <span class="meal-time">午餐</span>
+            <div class="meal-body">
+              <div class="meal-name">红烧肉 + 糙米饭</div>
+              <div class="meal-meta">12:20 已记录</div>
+            </div>
+            <div class="meal-side">
+              <span class="pill warn">超出 150</span>
+              <span class="meal-kcal">650</span>
+            </div>
+          </div>
+          <div class="meal">
+            <span class="meal-time">晚餐</span>
+            <div class="meal-body">
+              <div class="meal-name">清蒸鲈鱼 + 西兰花</div>
+              <div class="meal-meta">建议 18:30 前用餐</div>
+            </div>
+            <div class="meal-side">
+              <span class="pill pending">待用餐</span>
+              <span class="meal-kcal">380</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-bottom">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">IoT 设备同步</h2>
+          <span class="card-sub">静默同步中</span>
+        </div>
+        <div class="iot-body">
+          <div class="device">
+            <span class="device-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 11a4 4 0 0 1 8 0"/><path d="M12 11l2-2"/></svg>
+            </span>
+            <div>
+              <div class="device-name">体脂秤</div>
+              <div class="device-meta">今天 08:02 同步</div>
+            </div>
+            <span class="device-val">65.5 kg</span>
+          </div>
+          <div class="device">
+            <span class="device-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="4"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3"/></svg>
+            </span>
+            <div>
+              <div class="device-name">智能手环</div>
+              <div class="device-meta">今天 09:12 同步</div>
+            </div>
+            <span class="device-val">8,500 步</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">等价运动交换</h2>
+          <span class="card-sub">午餐超出 150 kcal，选一项补回来</span>
+        </div>
+        <div class="exercise-body">
+          <div class="ex-card selected">
+            <span class="ex-check">✓</span>
+            <span class="ex-name">慢跑</span>
+            <span class="ex-meta">30 分钟</span>
+            <span class="ex-kcal">消耗 200 kcal</span>
+          </div>
+          <div class="ex-card">
+            <span class="ex-name">开合跳</span>
+            <span class="ex-meta">100 个</span>
+            <span class="ex-kcal">消耗 180 kcal</span>
+          </div>
+          <div class="ex-card">
+            <span class="ex-name">快走</span>
+            <span class="ex-meta">40 分钟</span>
+            <span class="ex-kcal">消耗 150 kcal</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="foot">演示数据 · diet-agent 前端风格稿</p>
+  </div>
+</body>
+</html>

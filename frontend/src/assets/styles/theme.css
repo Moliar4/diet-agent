@@ -1,0 +1,209 @@
+:root {
+  --bg: #f2f8f5;
+  --surface: #ffffff;
+  --ink: #11221b;
+  --muted: #5f7369;
+  --line: #e0ece6;
+  --primary: #0f9d6e;
+  --primary-ink: #0a6b4b;
+  --primary-soft: #e2f4ec;
+  --warn: #c46a09;
+  --warn-soft: #fdf2e0;
+  --track: #e7f1ec;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 10px 30px rgba(16, 64, 47, .06);
+
+  --sidebar-w: 218px;
+
+  --el-color-primary: #0f9d6e;
+  --el-color-primary-light-3: #4dbb96;
+  --el-color-primary-light-5: #87d0b6;
+  --el-color-primary-light-7: #bfe7d8;
+  --el-color-primary-light-8: #d5f0e6;
+  --el-color-primary-light-9: #e2f4ec;
+  --el-color-primary-dark-2: #0a7d57;
+
+  --el-text-color-primary: #11221b;
+  --el-text-color-regular: #43564c;
+  --el-text-color-secondary: #71847a;
+  --el-border-color: #dbe8e2;
+  --el-border-color-light: #e0ece6;
+  --el-border-color-lighter: #eaf3ef;
+  --el-fill-color-blank: #ffffff;
+  --el-bg-color: #ffffff;
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--el-font-family);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: inherit; text-decoration: none; }
+
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 通用卡片 ---------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 0;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+
+.card-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 16px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+/* ---------- 统计卡 ---------- */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+.stat-card { padding: 16px 20px 18px; }
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.stat-label .el-icon { color: var(--primary); font-size: 15px; }
+
+.stat-value {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-unit {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.stat-note {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stat-note.warn { color: var(--warn); }
+.stat-note.good { color: var(--primary-ink); }
+
+/* ---------- 标签 ---------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  white-space: nowrap;
+}
+
+.pill.pending {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.pill.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* ---------- Element Plus 微调 ---------- */
+
+.el-button { font-weight: 550; }
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: 10px;
+}
+
+.el-card { border-radius: var(--radius); }
+
+.el-dialog { border-radius: 18px; }
+
+.el-message { border-radius: 10px; }
+
+/* ---------- 滚动条 ---------- */
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #cfe0d8; border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- 响应式通用 ---------- */
+
+@media (max-width: 1100px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .card-head { padding: 16px 16px 0; }
+}

@@ -2,9 +2,13 @@
 __pycache__/
 *.py[cod]
 venv/
+.venv/
 .env
 *.sqlite3
 *.db
+
+# ChromaDB 向量索引（可本地重建，不提交）
+.chroma/
 
 # Node
 node_modules/

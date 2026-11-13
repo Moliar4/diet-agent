@@ -1,0 +1,8 @@
+# 可选：启用 LangGraph 工作流与 ChromaDB 向量检索时才需要安装。
+# 不安装也能运行项目，Agent 会自动使用顺序执行器 + 关键词检索。
+# 安装：pip install -r requirements-agent.txt
+# 注意：Python 3.9 环境请保持以下大版本范围。
+langgraph>=0.2,<0.4
+langchain>=0.3,<0.4
+langchain-core>=0.3,<0.4
+chromadb>=0.5,<0.6
