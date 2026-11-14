@@ -42,6 +42,8 @@ npm run dev
 > 不配置任何 Key 也能完整演示：食谱、问答、体检解读会走内置知识库与规则生成的确定性回退。
 > 后续拿到 Key 后，在 `backend/.env` 填入 `LLM_API_KEY` 即可自动切换大模型，前端无需改动。
 
+第一次在其他电脑上运行，或遇到环境问题，请直接看 **[docs/运行指南.md](docs/运行指南.md)**（含 Windows / macOS 命令、Mock 与真实后端切换、常见报错处理）。
+
 ### 可选：启用 LangGraph / ChromaDB / 大模型
 
 ```bash

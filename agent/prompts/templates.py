@@ -71,25 +71,136 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
         {
           "meal_type": "早餐",
           "options": [
-            {"dish_name": "燕麦牛奶 + 水煮蛋 + 蓝莓", "calories": 330, "protein": 18, "carbs": 44, "fat": 9, "tags": ["低GI"]},
-            {"dish_name": "全麦三明治 + 无糖豆浆", "calories": 320, "protein": 16, "carbs": 45, "fat": 8, "tags": ["低GI"]},
-            {"dish_name": "小米粥 + 鸡蛋 + 凉拌菠菜", "calories": 300, "protein": 17, "carbs": 38, "fat": 9, "tags": ["低盐"]}
+            {
+              "dish_name": "燕麦牛奶 + 水煮蛋 + 蓝莓",
+              "calories": 340,
+              "protein": 18,
+              "carbs": 44,
+              "fat": 9,
+              "tags": ["低GI"],
+              "items": [
+                {"name": "燕麦片", "grams": 35, "calories": 132},
+                {"name": "牛奶", "grams": 220, "calories": 119},
+                {"name": "鸡蛋", "grams": 50, "calories": 72},
+                {"name": "蓝莓", "grams": 30, "calories": 17}
+              ]
+            },
+            {
+              "dish_name": "全麦三明治 + 无糖豆浆",
+              "calories": 352,
+              "protein": 16,
+              "carbs": 45,
+              "fat": 8,
+              "tags": ["低GI"],
+              "items": [
+                {"name": "全麦面包", "grams": 80, "calories": 197},
+                {"name": "鸡蛋", "grams": 50, "calories": 72},
+                {"name": "生菜", "grams": 30, "calories": 5},
+                {"name": "无糖豆浆", "grams": 250, "calories": 78}
+              ]
+            },
+            {
+              "dish_name": "小米粥 + 鸡蛋 + 凉拌菠菜",
+              "calories": 234,
+              "protein": 17,
+              "carbs": 38,
+              "fat": 9,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "小米粥", "grams": 300, "calories": 138},
+                {"name": "鸡蛋", "grams": 50, "calories": 72},
+                {"name": "菠菜", "grams": 100, "calories": 24}
+              ]
+            }
           ]
         },
         {
           "meal_type": "午餐",
           "options": [
-            {"dish_name": "清蒸鸡腿 + 糙米饭 + 西兰花", "calories": 540, "protein": 38, "carbs": 58, "fat": 15, "tags": ["低盐"]},
-            {"dish_name": "香菇豆腐煲 + 杂粮饭", "calories": 480, "protein": 26, "carbs": 52, "fat": 16, "tags": ["低盐"]},
-            {"dish_name": "番茄牛腩 + 藜麦饭", "calories": 560, "protein": 34, "carbs": 62, "fat": 16, "tags": []}
+            {
+              "dish_name": "清蒸鸡腿 + 糙米饭 + 西兰花",
+              "calories": 495,
+              "protein": 38,
+              "carbs": 58,
+              "fat": 15,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "鸡腿", "grams": 180, "calories": 270},
+                {"name": "糙米饭", "grams": 150, "calories": 174},
+                {"name": "西兰花", "grams": 150, "calories": 51}
+              ]
+            },
+            {
+              "dish_name": "香菇豆腐煲 + 杂粮饭",
+              "calories": 492,
+              "protein": 26,
+              "carbs": 52,
+              "fat": 16,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "香菇", "grams": 100, "calories": 28},
+                {"name": "豆腐", "grams": 150, "calories": 114},
+                {"name": "杂粮饭", "grams": 100, "calories": 350}
+              ]
+            },
+            {
+              "dish_name": "番茄牛腩 + 藜麦饭",
+              "calories": 531,
+              "protein": 34,
+              "carbs": 62,
+              "fat": 16,
+              "tags": [],
+              "items": [
+                {"name": "番茄", "grams": 150, "calories": 27},
+                {"name": "牛腩", "grams": 100, "calories": 283},
+                {"name": "藜麦饭", "grams": 60, "calories": 221}
+              ]
+            }
           ]
         },
         {
           "meal_type": "晚餐",
           "options": [
-            {"dish_name": "豆腐菌菇汤 + 清炒油麦菜", "calories": 350, "protein": 22, "carbs": 30, "fat": 14, "tags": ["低盐"]},
-            {"dish_name": "香煎鸡胸 + 时蔬", "calories": 420, "protein": 38, "carbs": 22, "fat": 18, "tags": ["低盐"]},
-            {"dish_name": "鸡蛋羹 + 杂粮饭 + 炒青菜", "calories": 380, "protein": 20, "carbs": 46, "fat": 11, "tags": ["低盐"]}
+            {
+              "dish_name": "豆腐菌菇汤 + 清炒油麦菜",
+              "calories": 331,
+              "protein": 22,
+              "carbs": 30,
+              "fat": 14,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "豆腐", "grams": 250, "calories": 190},
+                {"name": "菌菇", "grams": 100, "calories": 28},
+                {"name": "油麦菜", "grams": 150, "calories": 23},
+                {"name": "烹饪油", "grams": 10, "calories": 90}
+              ]
+            },
+            {
+              "dish_name": "香煎鸡胸 + 时蔬",
+              "calories": 376,
+              "protein": 38,
+              "carbs": 22,
+              "fat": 18,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "鸡胸肉", "grams": 150, "calories": 248},
+                {"name": "时令蔬菜", "grams": 150, "calories": 38},
+                {"name": "烹饪油", "grams": 10, "calories": 90}
+              ]
+            },
+            {
+              "dish_name": "鸡蛋羹 + 杂粮饭 + 炒青菜",
+              "calories": 374,
+              "protein": 20,
+              "carbs": 46,
+              "fat": 11,
+              "tags": ["低盐"],
+              "items": [
+                {"name": "鸡蛋", "grams": 80, "calories": 114},
+                {"name": "杂粮饭", "grams": 70, "calories": 245},
+                {"name": "青菜", "grams": 100, "calories": 15}
+              ]
+            }
           ]
         }
       ]
@@ -123,7 +234,7 @@ MEAL_PLAN_PROMPT = """请为下面的用户生成一份 7 天的一日三餐食�
 1. 必须正好 7 天，按“周一”到“周日”排列；
 2. 每天早餐、午餐、晚餐各 1 组，每组给 3 个可替换选项；
 3. 每餐 3 个选项都要符合用户忌口、过敏和异常指标（例如高尿酸避开高嘌呤海鲜与浓汤，高血压优先低盐）；
-4. 每个选项必须包含 dish_name、calories、protein、carbs、fat、tags 六个字段，数值为 1 人份估算；
+4. 每个选项必须包含 dish_name、calories、protein、carbs、fat、tags、items 七个字段，数值为 1 人份估算；items 为 2–4 个主要食材，每项包含 name、grams、calories，且各项 calories 之和必须等于该选项的 calories（调料不计入）；
 5. 结合用户口味偏好选择菜系，但以健康为前提；
 6. 根据用户的身高、体重、年龄、性别和健康目标估算 nutrition_goals；
 7. 生成按类别整理的 shopping_list，食材用量按 7 天估算；

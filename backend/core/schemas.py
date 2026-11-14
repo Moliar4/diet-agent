@@ -85,9 +85,9 @@ class AgentChatIn(BaseModel):
 
 class ExerciseLogIn(BaseModel):
     exercise_id: int
-    duration: str
-    name: Optional[str] = None
-    calories_burn: Optional[int] = None
+    duration: str = Field(min_length=1, max_length=50)
+    name: Optional[str] = Field(default=None, max_length=50)
+    calories_burn: Optional[int] = Field(default=None, ge=0, le=5000)
 
 
 class IotSyncIn(BaseModel):

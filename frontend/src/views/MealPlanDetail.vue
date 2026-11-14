@@ -3,6 +3,10 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getMealPlanDetail } from '../api/reference'
+import { getExercisePresets, logExercise } from '../api/chat'
+import { addExerciseLog, getTodayExerciseLogs } from '../utils/dailyLog'
+import { formatDateTime } from '../utils/datetime'
+import ExercisePresetCard from '../components/ExercisePresetCard.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,9 +16,14 @@ const plan = ref(null)
 const activeDay = ref('')
 const picked = ref({})
 
+const exercisePresets = ref([])
+const exercisePicks = ref({})
+const savingExercises = ref(false)
+
 const goals = computed(() => plan.value?.nutrition_goals || {})
 const issues = computed(() => plan.value?.health_summary?.issues || [])
 const target = computed(() => goals.value.daily_calories || 1400)
+const todayLabel = computed(() => todayName())
 
 const selectedDay = computed(() => {
   const days = plan.value?.days || []
@@ -26,6 +35,10 @@ function todayName() {
   return plan.value?.days?.[index]?.day || plan.value?.days?.[0]?.day || '周一'
 }
 
+function isToday(day) {
+  return Boolean(day) && day.day === todayLabel.value
+}
+
 function pickedIndex(day, meal) {
   const key = `${day.day}-${meal.meal_type}`
   return picked.value[key] ?? 0
@@ -35,25 +48,248 @@ function pick(day, meal, index) {
   picked.value = { ...picked.value, [`${day.day}-${meal.meal_type}`]: index }
 }
 
+function optionItems(option) {
+  const items = Array.isArray(option.items)
+    ? option.items.filter((item) => item && Number(item.calories) > 0)
+    : []
+  if (items.length) return items
+
+  const calories = Number(option.calories) || 0
+  return calories > 0
+    ? [{ name: option.dish_name, grams: null, calories, synthetic: true }]
+    : []
+}
+
+function optionCalories(option) {
+  return optionItems(option).reduce((sum, item) => sum + Number(item.calories || 0), 0)
+}
+
+function optionGrams(option) {
+  const items = optionItems(option)
+  if (!items.length) return null
+  if (items.some((item) => !Number(item.grams))) return null
+  return items.reduce((sum, item) => sum + Number(item.grams || 0), 0)
+}
+
 function dayTotal(day) {
   if (!day) return 0
   return day.meals.reduce((sum, meal) => {
     const option = meal.options?.[pickedIndex(day, meal)]
-    return sum + (option?.calories || 0)
+    return sum + optionCalories(option || {})
   }, 0)
 }
 
-function formatDate(value) {
-  if (!value) return '—'
-  return String(value).replace('T', ' ').slice(0, 16)
+const exerciseKey = (day, preset) => `${day.day}-${preset.id}`
+
+function burnFor(preset, amount) {
+  const value = Number(amount) || 0
+  return Math.max(1, Math.round(value * Number(preset.kcal_per_unit || 0)))
+}
+
+function pickBurn(day, preset) {
+  const pick = exercisePicks.value[exerciseKey(day, preset)]
+  if (!pick?.selected) return 0
+  return pick.saved ? Number(pick.savedCalories) || 0 : burnFor(preset, pick.amount)
+}
+
+function selectedBurn(day) {
+  return exercisePresets.value.reduce(
+    (sum, preset) => sum + pickBurn(day, preset),
+    0
+  )
+}
+
+function selectedPicks(day) {
+  return exercisePresets.value
+    .map((preset) => ({
+      preset,
+      pick: exercisePicks.value[exerciseKey(day, preset)]
+    }))
+    .filter(({ pick }) => pick?.selected)
+}
+
+function selectedCount(day) {
+  return selectedPicks(day).length
+}
+
+function allSelectedSaved(day) {
+  const picks = selectedPicks(day)
+  return picks.length > 0 && picks.every(({ pick }) => pick.saved)
+}
+
+const dayMetrics = computed(() => {
+  const map = {}
+  const targetValue = Number(target.value) || 1400
+  for (const day of plan.value?.days || []) {
+    const intake = dayTotal(day)
+    const burn = selectedBurn(day)
+    const net = intake - burn
+    const over = net > targetValue
+    const rescued = intake > targetValue && !over
+    map[day.day] = {
+      intake,
+      burn,
+      net,
+      over,
+      rescued,
+      remaining: Math.max(0, targetValue - net),
+      statusText: rescued
+        ? '运动后已回到目标内'
+        : over
+          ? `仍超出 ${Math.round(net - targetValue)} kcal`
+          : `在目标内 · 余量 ${Math.round(targetValue - net)} kcal`
+    }
+  }
+  return map
+})
+
+function toggleExercise(day, preset) {
+  if (!isToday(day)) return
+  const key = exerciseKey(day, preset)
+  const current = exercisePicks.value[key]
+  if (current?.saved) return
+
+  exercisePicks.value = {
+    ...exercisePicks.value,
+    [key]: current?.selected
+      ? { ...current, selected: false }
+      : {
+          ...(current || {}),
+          selected: true,
+          amount: current?.amount ?? preset.base_amount,
+          saved: false
+        }
+  }
+}
+
+function setExerciseAmount(day, preset, amount) {
+  if (!isToday(day)) return
+  const key = exerciseKey(day, preset)
+  const current = exercisePicks.value[key]
+  if (!current || current.saved) return
+
+  exercisePicks.value = {
+    ...exercisePicks.value,
+    [key]: {
+      ...current,
+      amount: Number(amount) || preset.base_amount
+    }
+  }
+}
+
+function hydrateSavedExercises() {
+  const today = todayLabel.value
+  if (!today) return
+
+  const next = { ...exercisePicks.value }
+  for (const log of getTodayExerciseLogs()) {
+    const preset = exercisePresets.value.find(
+      (item) => item.id === Number(log.exercise_id)
+    )
+    if (!preset) continue
+
+    const parsed = parseInt(String(log.duration), 10)
+    const amount = Math.min(
+      preset.max_amount,
+      Math.max(
+        preset.min_amount,
+        Number.isFinite(parsed) ? parsed : preset.base_amount
+      )
+    )
+    next[`${today}-${preset.id}`] = {
+      selected: true,
+      amount,
+      saved: true,
+      savedDuration: log.duration,
+      savedCalories: Number(log.calories_burn) || burnFor(preset, amount)
+    }
+  }
+  exercisePicks.value = next
+}
+
+async function saveExercises(day) {
+  if (!isToday(day) || savingExercises.value) return
+
+  const entries = exercisePresets.value
+    .map((preset) => ({
+      preset,
+      pick: exercisePicks.value[exerciseKey(day, preset)]
+    }))
+    .filter(({ pick }) => pick?.selected && !pick.saved)
+
+  if (!entries.length) {
+    ElMessage.info('没有新的运动需要保存')
+    return
+  }
+
+  savingExercises.value = true
+  try {
+    const results = await Promise.allSettled(
+      entries.map(async ({ preset, pick }) => {
+        const duration = `${pick.amount}${preset.unit}`
+        const calories = burnFor(preset, pick.amount)
+        await logExercise({
+          exercise_id: preset.id,
+          name: preset.name,
+          duration,
+          calories_burn: calories
+        })
+        try {
+          addExerciseLog({
+            exercise_id: preset.id,
+            name: preset.name,
+            duration,
+            calories_burn: calories
+          })
+        } catch (error) {
+          ElMessage.warning('已保存到后端，但本地复盘记录失败')
+        }
+        return { preset, duration, calories }
+      })
+    )
+
+    const next = { ...exercisePicks.value }
+    let okCount = 0
+    results.forEach((result, index) => {
+      if (result.status !== 'fulfilled') return
+      const { preset, duration, calories } = result.value
+      const key = exerciseKey(day, preset)
+      next[key] = {
+        ...next[key],
+        amount: entries[index].pick.amount,
+        saved: true,
+        savedDuration: duration,
+        savedCalories: calories
+      }
+      okCount += 1
+    })
+    exercisePicks.value = next
+
+    if (okCount === entries.length) {
+      ElMessage.success('已保存到今日运动记录')
+    } else if (okCount > 0) {
+      ElMessage.warning('部分运动保存失败，请重试未保存项')
+    } else {
+      ElMessage.error('运动保存失败，请稍后再试')
+    }
+  } finally {
+    savingExercises.value = false
+  }
 }
 
 async function load() {
   loading.value = true
   try {
-    plan.value = await getMealPlanDetail(route.params.id)
+    const [planData, presets] = await Promise.all([
+      getMealPlanDetail(route.params.id),
+      getExercisePresets().catch(() => [])
+    ])
+    plan.value = planData
+    exercisePresets.value = Array.isArray(presets) ? presets : []
     activeDay.value = todayName()
     picked.value = {}
+    exercisePicks.value = {}
+    hydrateSavedExercises()
   } catch (error) {
     ElMessage.error(error.message || '食谱加载失败')
   } finally {
@@ -80,7 +316,7 @@ onMounted(load)
             {{ plan.health_summary?.summary || '按你的体征与口味偏好生成的均衡周食谱。' }}
           </p>
           <div class="hero-meta">
-            <span class="pill pending">生成于 {{ formatDate(plan.created_at) }}</span>
+            <span class="pill pending">生成于 {{ formatDateTime(plan.created_at) }}</span>
             <span v-for="issue in issues" :key="issue" class="pill warn">{{ issue }}</span>
           </div>
         </div>
@@ -110,13 +346,19 @@ onMounted(load)
           <el-tab-pane v-for="day in plan.days" :key="day.day" :label="day.day" :name="day.day">
             <div class="day-head">
               <div class="day-total">
-                <span>按当前选择</span>
-                <b>{{ dayTotal(day).toLocaleString() }}</b>
+                <span>净摄入</span>
+                <b>{{ dayMetrics[day.day].net.toLocaleString() }}</b>
                 <span>kcal / 目标 {{ target.toLocaleString() }}</span>
               </div>
-              <span class="pill" :class="{ warn: dayTotal(day) > target }">
-                {{ dayTotal(day) > target ? `超出 ${dayTotal(day) - target} kcal` : '在目标内' }}
-              </span>
+              <div class="day-status">
+                <span class="day-sub">
+                  饮食 {{ dayMetrics[day.day].intake.toLocaleString() }} kcal ·
+                  运动 −{{ dayMetrics[day.day].burn.toLocaleString() }} kcal
+                </span>
+                <span class="pill" :class="{ warn: dayMetrics[day.day].over }">
+                  {{ dayMetrics[day.day].statusText }}
+                </span>
+              </div>
             </div>
 
             <div class="meal-sections">
@@ -149,8 +391,25 @@ onMounted(load)
 
                     <strong class="option-name">{{ option.dish_name }}</strong>
 
+                    <ul class="option-items">
+                      <li
+                        v-for="(item, itemIndex) in optionItems(option)"
+                        :key="`${item.name}-${itemIndex}`"
+                      >
+                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-portion">
+                          <template v-if="item.grams">{{ item.grams }}g</template>
+                          <template v-else>约 1 份</template>
+                          · {{ item.calories }} kcal
+                        </span>
+                      </li>
+                    </ul>
+
                     <span class="option-kcal">
-                      {{ option.calories }}<small>kcal</small>
+                      {{ optionCalories(option) }}<small>kcal</small>
+                    </span>
+                    <span v-if="optionGrams(option)" class="option-total">
+                      合计 {{ optionGrams(option) }}g
                     </span>
 
                     <span class="option-macros">
@@ -160,6 +419,47 @@ onMounted(load)
                 </div>
               </section>
             </div>
+
+            <section v-if="exercisePresets.length" class="exercise-section">
+              <div class="exercise-head">
+                <div>
+                  <h3>运动回补</h3>
+                  <span class="meal-hint">勾选今天完成的运动，净摄入实时重算</span>
+                </div>
+                <span class="pill" :class="{ warn: dayMetrics[day.day].over }">
+                  {{ dayMetrics[day.day].statusText }}
+                </span>
+              </div>
+
+              <div class="exercise-grid">
+                <ExercisePresetCard
+                  v-for="preset in exercisePresets"
+                  :key="preset.id"
+                  :preset="preset"
+                  :selection="exercisePicks[`${day.day}-${preset.id}`]"
+                  :disabled="!isToday(day)"
+                  @toggle="toggleExercise(day, preset)"
+                  @update:amount="setExerciseAmount(day, preset, $event)"
+                />
+              </div>
+
+              <div class="exercise-summary">
+                <span>
+                  已选 {{ selectedCount(day) }} 项 · 消耗约
+                  {{ dayMetrics[day.day].burn }} kcal
+                  <template v-if="!isToday(day)"> · 运动打卡仅支持今天</template>
+                </span>
+                <el-button
+                  type="primary"
+                  size="small"
+                  :loading="savingExercises"
+                  :disabled="!isToday(day) || !selectedCount(day) || allSelectedSaved(day)"
+                  @click="saveExercises(day)"
+                >
+                  {{ isToday(day) ? '保存到运动记录' : '仅今天可保存' }}
+                </el-button>
+              </div>
+            </section>
           </el-tab-pane>
         </el-tabs>
       </section>
@@ -325,6 +625,19 @@ onMounted(load)
   font-variant-numeric: tabular-nums;
 }
 
+.day-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.day-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .meal-sections {
   display: flex;
   flex-direction: column;
@@ -427,6 +740,44 @@ onMounted(load)
   line-height: 1.5;
 }
 
+.option-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option-items li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-portion {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.option-total {
+  font-size: 11px;
+  color: var(--primary-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .option-kcal {
   margin-top: 1px;
   font-size: 23px;
@@ -447,6 +798,45 @@ onMounted(load)
   font-size: 11px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.exercise-section {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
+.exercise-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.exercise-head h3 {
+  font-size: 14.5px;
+  font-weight: 680;
+}
+
+.exercise-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.exercise-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f7fbf9;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .shopping-card {
@@ -540,6 +930,15 @@ onMounted(load)
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
+  }
+
+  .day-status {
+    align-items: flex-start;
+  }
+
+  .exercise-summary {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .shopping-card {

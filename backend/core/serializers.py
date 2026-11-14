@@ -1,5 +1,7 @@
 from typing import Optional
 
+from agent.food_portions import estimate_items
+
 from .models import HealthReport, MealPlan, TastePreference, User
 
 REPORT_FIELDS = [
@@ -85,6 +87,29 @@ def plan_summary(plan: MealPlan) -> dict:
     }
 
 
+def _enrich_days(days: list) -> list:
+    """旧计划没有食材明细时按菜名补齐，不写回数据库。"""
+    enriched = []
+    for day in days:
+        meals = []
+        for meal in day.get("meals", []):
+            options = []
+            for option in meal.get("options") or []:
+                if option.get("items"):
+                    options.append(option)
+                    continue
+                calories = int(option.get("calories") or 0)
+                options.append(
+                    {
+                        **option,
+                        "items": estimate_items(option.get("dish_name", ""), calories),
+                    }
+                )
+            meals.append({**meal, "options": options})
+        enriched.append({**day, "meals": meals})
+    return enriched
+
+
 def plan_detail(plan: MealPlan) -> dict:
     data = plan.plan_data or {}
     return {
@@ -92,7 +117,7 @@ def plan_detail(plan: MealPlan) -> dict:
         "title": plan.title,
         "health_summary": plan.health_summary or {},
         "nutrition_goals": plan.nutrition_goals or {},
-        "days": data.get("days", []),
+        "days": _enrich_days(data.get("days", [])),
         "shopping_list": plan.shopping_list or [],
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
     }

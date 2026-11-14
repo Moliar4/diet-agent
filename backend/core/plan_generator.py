@@ -1,5 +1,7 @@
 from typing import Any, Optional
 
+from agent.food_portions import estimate_items
+
 from .rag_engine import detect_issues
 
 WEEK_DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -84,6 +86,7 @@ def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
                 "carbs": dish["carbs"],
                 "fat": dish["fat"],
                 "tags": dish["tags"],
+                "items": estimate_items(dish["dish_name"], dish["calories"]),
             }
         )
     return picked
@@ -269,6 +272,8 @@ def flatten_plan(plan_data: dict, nutrition_goals: dict) -> dict:
                     "protein": first["protein"],
                     "carbs": first["carbs"],
                     "fat": first["fat"],
+                    "items": first.get("items")
+                    or estimate_items(first["dish_name"], first["calories"]),
                 }
             )
         days.append({"day": day["day"], "meals": meals})

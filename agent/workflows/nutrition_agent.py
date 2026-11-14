@@ -19,6 +19,7 @@ import re
 import warnings
 from typing import Any, Callable, Dict, List, Optional
 
+from ..food_portions import estimate_items
 from ..prompts.templates import (
     SYSTEM_PROMPT,
     build_analysis_prompt,
@@ -98,20 +99,56 @@ def _as_list(value: Any) -> List[Any]:
     return [value]
 
 
+def _normalise_items(raw: Any) -> List[Dict[str, Any]]:
+    items: List[Dict[str, Any]] = []
+    for entry in _as_list(raw)[:12]:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name") or entry.get("ingredient") or "").strip()
+        grams = _number(entry.get("grams") or entry.get("weight_g"))
+        calories = _number(entry.get("calories") or entry.get("kcal"))
+        if not name or grams <= 0 or calories <= 0:
+            continue
+        items.append(
+            {
+                "name": name[:30],
+                "grams": int(round(min(grams, 2000))),
+                "calories": int(round(min(calories, 2000))),
+            }
+        )
+    return items
+
+
 def _normalise_option(raw: Any) -> Optional[Dict[str, Any]]:
     if not isinstance(raw, dict):
         return None
     name = str(raw.get("dish_name") or raw.get("name") or "").strip()
-    calories = _number(raw.get("calories"))
+    items = _normalise_items(raw.get("items"))
+    item_total = sum(item["calories"] for item in items)
+    raw_calories = _number(raw.get("calories"))
+
+    if 0 < item_total <= 3000:
+        calories = item_total
+    else:
+        # items 缺失或异常时保留选项本身，稍后用确定性食材拆分补齐。
+        calories = raw_calories
+        items = []
+
     if not name or calories <= 0:
         return None
+
+    calories = int(round(calories))
+    if not items:
+        items = estimate_items(name, calories)
+
     return {
         "dish_name": name,
-        "calories": int(round(calories)),
+        "calories": calories,
         "protein": int(round(_number(raw.get("protein")))),
         "carbs": int(round(_number(raw.get("carbs")))),
         "fat": int(round(_number(raw.get("fat")))),
         "tags": [str(tag) for tag in _as_list(raw.get("tags")) if tag],
+        "items": items,
     }
 
 

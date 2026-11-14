@@ -2,8 +2,18 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { generateMealPlan, getMealPlans } from '../api/reference'
+import {
+  deleteMealPlan,
+  generateMealPlan,
+  getMealPlans
+} from '../api/reference'
 import { useUserStore } from '../stores/user'
+import {
+  dateBadge,
+  fullDateTime,
+  isToday,
+  relativeTime
+} from '../utils/datetime'
 
 const user = useUserStore()
 const router = useRouter()
@@ -11,12 +21,19 @@ const userId = computed(() => user.userId || 1)
 
 const loading = ref(true)
 const generating = ref(false)
+const deletingId = ref(null)
 const plans = ref([])
 
-function formatDate(value) {
-  if (!value) return '—'
-  return String(value).replace('T', ' ').slice(0, 16)
-}
+const planRows = computed(() =>
+  plans.value.map((plan, index) => ({
+    ...plan,
+    serial: plans.value.length - index,
+    badge: dateBadge(plan.created_at),
+    relative: relativeTime(plan.created_at),
+    full: fullDateTime(plan.created_at),
+    today: isToday(plan.created_at)
+  }))
+)
 
 function issuesOf(plan) {
   return plan.health_summary?.issues || []
@@ -48,6 +65,24 @@ async function handleGenerate() {
     ElMessage.error(error.message || '生成失败，请稍后再试')
   } finally {
     generating.value = false
+  }
+}
+
+function openPlan(plan) {
+  router.push(`/meal-plans/${plan.id}`)
+}
+
+async function handleDelete(plan) {
+  if (deletingId.value) return
+  deletingId.value = plan.id
+  try {
+    await deleteMealPlan(plan.id)
+    ElMessage.success('食谱已删除')
+    await load()
+  } catch (error) {
+    ElMessage.error(error.message || '删除失败，请稍后再试')
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -85,38 +120,68 @@ onMounted(load)
         <span class="list-count">{{ plans.length }} 份</span>
       </div>
 
-      <div v-if="plans.length" class="plan-list">
-        <button
-          v-for="(plan, index) in plans"
+      <div v-if="planRows.length" class="plan-list">
+        <div
+          v-for="(plan, index) in planRows"
           :key="plan.id"
-          type="button"
           class="plan-row"
+          :class="{ today: plan.today }"
+          role="button"
+          tabindex="0"
+          :title="`${plan.title} · 生成于 ${plan.full}`"
           :style="{ '--delay': `${index * 40}ms` }"
-          @click="router.push(`/meal-plans/${plan.id}`)"
+          @click="openPlan(plan)"
+          @keydown.enter.prevent="openPlan(plan)"
+          @keydown.space.prevent="openPlan(plan)"
         >
-          <span class="plan-mark">
-            <b>7</b>
-            <small>天</small>
+          <span class="plan-mark" :class="{ today: plan.today }" aria-hidden="true">
+            <b>{{ plan.badge.day }}</b>
+            <small>{{ plan.badge.month }} · {{ plan.badge.weekday }}</small>
           </span>
 
           <span class="plan-main">
             <span class="plan-head">
               <strong>{{ plan.title }}</strong>
+              <span class="plan-when" :class="{ today: plan.today }">
+                {{ plan.relative }}
+              </span>
               <span class="pill">{{ goalOf(plan).toLocaleString() }} kcal / 天</span>
             </span>
             <span class="plan-summary">
               {{ plan.health_summary?.summary || '按你的体征与偏好生成的均衡周食谱。' }}
             </span>
             <span class="plan-foot">
+              <span class="plan-index">第 {{ plan.serial }} 份</span>
               <span v-for="issue in issuesOf(plan)" :key="issue" class="pill warn">{{ issue }}</span>
-              <span class="plan-date">生成于 {{ formatDate(plan.created_at) }}</span>
+              <span class="plan-date">生成于 {{ plan.full }}</span>
+              <el-popconfirm
+                title="删除后不可恢复，确定删除这份食谱吗？"
+                confirm-button-text="删除"
+                cancel-button-text="取消"
+                confirm-button-type="danger"
+                width="230"
+                @confirm="handleDelete(plan)"
+              >
+                <template #reference>
+                  <button
+                    type="button"
+                    class="plan-delete"
+                    :disabled="deletingId === plan.id"
+                    @click.stop
+                    @keydown.stop
+                  >
+                    <el-icon><Delete /></el-icon>
+                    {{ deletingId === plan.id ? '删除中…' : '删除' }}
+                  </button>
+                </template>
+              </el-popconfirm>
             </span>
           </span>
 
           <span class="plan-arrow">
             <el-icon><ArrowRight /></el-icon>
           </span>
-        </button>
+        </div>
       </div>
 
       <el-empty v-else description="还没有生成过食谱">
@@ -216,6 +281,10 @@ onMounted(load)
   border-bottom-color: transparent;
 }
 
+.plan-row.today {
+  background: linear-gradient(90deg, rgba(15, 157, 110, .06), transparent 55%);
+}
+
 .plan-row:hover {
   background: #f7fbf9;
   transform: translateX(3px);
@@ -228,26 +297,35 @@ onMounted(load)
 
 .plan-mark {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   width: 62px;
   height: 62px;
   border-radius: 18px 18px 18px 6px;
   background: var(--primary-soft);
   color: var(--primary-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-mark.today {
+  background: var(--primary);
+  color: #fff;
 }
 
 .plan-mark b {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 750;
-  line-height: 62px;
+  line-height: 1.05;
   letter-spacing: -.03em;
 }
 
 .plan-mark small {
-  font-size: 11px;
+  font-size: 9.5px;
   font-weight: 600;
+  letter-spacing: .01em;
+  white-space: nowrap;
 }
 
 .plan-main {
@@ -270,6 +348,24 @@ onMounted(load)
   letter-spacing: -.01em;
 }
 
+.plan-when {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.plan-when.today {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
 .plan-summary {
   font-size: 12.5px;
   color: var(--muted);
@@ -288,10 +384,51 @@ onMounted(load)
   margin-top: 2px;
 }
 
-.plan-date {
-  font-size: 11px;
+.plan-index {
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.plan-date {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: color .16s ease, background .16s ease, border-color .16s ease;
+}
+
+.plan-delete:hover:not(:disabled) {
+  border-color: #f3c9c9;
+  background: #fef0f0;
+  color: var(--el-color-danger, #d64545);
+}
+
+.plan-delete:focus-visible {
+  outline: 2px solid var(--el-color-danger, #d64545);
+  outline-offset: 2px;
+}
+
+.plan-delete:disabled {
+  cursor: default;
+  opacity: .55;
 }
 
 .plan-arrow {
@@ -350,8 +487,16 @@ onMounted(load)
   }
 
   .plan-mark b {
-    font-size: 21px;
-    line-height: 50px;
+    font-size: 19px;
+    line-height: 1.05;
+  }
+
+  .plan-mark small {
+    font-size: 8px;
+  }
+
+  .plan-date {
+    display: none;
   }
 
   .plan-arrow {

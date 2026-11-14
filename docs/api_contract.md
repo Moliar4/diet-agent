@@ -207,10 +207,38 @@
     ```json
     {
       "exercise_id": 1,
-      "duration": "30分钟"
+      "duration": "45分钟",
+      "name": "慢跑",
+      "calories_burn": 300
     }
     ```
-*   **响应体**：`data` 为 null。提示打卡成功，触发后端动态修改明日计划。
+    `name` 与 `calories_burn` 可选；不传时后端按 `exercise_id` 使用预设值。
+*   **响应体**：`data` 为 null。提示打卡成功，已计入今日复盘。
+
+### 5.3 获取运动预设
+*   **路径**：`GET /api/chat/exercises`
+*   **说明**：食谱详情页的运动回补区使用；返回可调单位、默认数量和每单位消耗。
+*   **响应体**：
+    ```json
+    {
+      "code": 200,
+      "message": "success",
+      "data": [
+        {
+          "id": 1,
+          "name": "慢跑",
+          "unit": "分钟",
+          "base_amount": 30,
+          "min_amount": 10,
+          "max_amount": 90,
+          "step": 5,
+          "kcal_per_unit": 6.67,
+          "note": "",
+          "high_impact": true
+        }
+      ]
+    }
+    ```
 
 ---
 
@@ -292,7 +320,19 @@
         {
           "meal_type": "早餐",
           "options": [
-            { "dish_name": "燕麦牛奶 + 水煮蛋", "calories": 320, "protein": 18, "carbs": 42, "fat": 9, "tags": ["低GI"] },
+            {
+              "dish_name": "燕麦牛奶 + 水煮蛋",
+              "calories": 358,
+              "protein": 18,
+              "carbs": 42,
+              "fat": 9,
+              "tags": ["低GI"],
+              "items": [
+                { "name": "燕麦片", "grams": 40, "calories": 151 },
+                { "name": "牛奶", "grams": 250, "calories": 135 },
+                { "name": "鸡蛋", "grams": 50, "calories": 72 }
+              ]
+            },
             { "dish_name": "全麦三明治 + 无糖豆浆", "calories": 310, "protein": 16, "carbs": 44, "fat": 8, "tags": ["低GI"] },
             { "dish_name": "紫薯 + 无糖酸奶 + 坚果", "calories": 330, "protein": 14, "carbs": 45, "fat": 11, "tags": ["低GI"] }
           ]
@@ -311,6 +351,8 @@
   ]
 }
 ```
+
+每个 `option` 的 `items` 为食材明细（`name / grams / calories`），`items` 热量之和等于该选项的 `calories`。旧计划没有 `items` 时，后端会在详情接口按菜名动态补齐，不写回数据库。
 
 `shopping_list` 由 Agent 在生成食谱时一并产出；未配置大模型时，后端会从 7 天菜名中提取高频食材生成规则版清单。
 
