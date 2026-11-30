@@ -10,6 +10,12 @@ from agent.workflows.nutrition_agent import extract_json
 from ..core import llm_client
 from ..core.config import settings
 from ..core.database import get_db
+from ..core.exercise_presets import (
+    EXERCISE_BY_ID,
+    EXERCISE_PRESETS,
+    burn_for,
+    duration_for,
+)
 from ..core.models import ExerciseLog, MealPlan, TastePreference
 from ..core.responses import ok
 from ..core.schemas import ExerciseLogIn
@@ -27,15 +33,6 @@ DISHES = [
     {"name": "火锅（单人份）", "kcal": 820, "protein": 30, "carbs": 40, "fat": 58},
     {"name": "鸡胸肉沙拉", "kcal": 280, "protein": 30, "carbs": 18, "fat": 9},
 ]
-
-EXERCISES = {
-    1: {"name": "慢跑", "duration": "30分钟", "calories_burn": 200, "high_impact": True},
-    2: {"name": "开合跳", "duration": "100个", "calories_burn": 180, "high_impact": True},
-    3: {"name": "快走", "duration": "40分钟", "calories_burn": 150, "high_impact": False},
-    4: {"name": "游泳", "duration": "30分钟", "calories_burn": 220, "high_impact": False},
-    5: {"name": "上肢训练", "duration": "20分钟", "calories_burn": 120, "high_impact": False},
-}
-
 
 def _latest_plan(db: Session, user_id: int) -> Optional[MealPlan]:
     return (
@@ -87,15 +84,17 @@ def _pick_dish(text: str) -> Optional[dict]:
 
 def _recommend_exercises(knee_injury: bool) -> list[dict]:
     ids = [3, 4, 5] if knee_injury else [1, 2, 3]
-    return [
-        {
-            "id": exercise_id,
-            "name": EXERCISES[exercise_id]["name"],
-            "duration": EXERCISES[exercise_id]["duration"],
-            "calories_burn": EXERCISES[exercise_id]["calories_burn"],
-        }
-        for exercise_id in ids
-    ]
+    recommendations = []
+    for exercise_id in ids:
+        preset = EXERCISE_BY_ID[exercise_id]
+        recommendations.append(
+            {
+                **preset,
+                "duration": duration_for(preset, preset["base_amount"]),
+                "calories_burn": burn_for(preset, preset["base_amount"]),
+            }
+        )
+    return recommendations
 
 
 async def _llm_advice(
@@ -275,19 +274,34 @@ async def analyze(
     )
 
 
+@router.get("/exercises")
+def list_exercise_presets(
+    current_user_id: int = Depends(get_current_user_id),
+):
+    return ok([dict(preset) for preset in EXERCISE_PRESETS])
+
+
 @router.post("/exercise-log")
 def exercise_log(
     payload: ExerciseLogIn,
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id),
 ):
-    exercise = EXERCISES.get(payload.exercise_id, {})
+    preset = EXERCISE_BY_ID.get(payload.exercise_id)
+    amount = preset["base_amount"] if preset else 0
+    name = payload.name or (preset["name"] if preset else "运动")
+    duration = payload.duration or (duration_for(preset, amount) if preset else "")
+    burn = (
+        payload.calories_burn
+        if payload.calories_burn is not None
+        else (burn_for(preset, amount) if preset else 0)
+    )
     log = ExerciseLog(
         user_id=current_user_id,
         exercise_id=payload.exercise_id,
-        name=payload.name or exercise.get("name", "运动"),
-        duration=payload.duration or exercise.get("duration", ""),
-        calories_burn=payload.calories_burn or exercise.get("calories_burn", 0),
+        name=str(name)[:50],
+        duration=str(duration)[:50],
+        calories_burn=max(0, min(int(burn), 5000)),
     )
     db.add(log)
     db.commit()

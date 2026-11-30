@@ -7,3 +7,7 @@ export function analyzeMeal(formData) {
 export function logExercise(data) {
   return request({ url: '/chat/exercise-log', method: 'post', data })
 }
+
+export function getExercisePresets() {
+  return request({ url: '/chat/exercises', method: 'get' })
+}

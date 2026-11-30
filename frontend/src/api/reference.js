@@ -21,6 +21,10 @@ export function getMealPlanDetail(planId) {
   return request({ url: `/meal-plans/detail/${planId}`, method: 'get' })
 }
 
+export function deleteMealPlan(planId) {
+  return request({ url: `/meal-plans/detail/${planId}`, method: 'delete' })
+}
+
 export function generateMealPlan(userId, planName = '') {
   return request({
     url: `/meal-plans/generate/${userId}`,
