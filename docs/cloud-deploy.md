@@ -1,5 +1,10 @@
 # 云端部署指南（问题三）
 
+> ⚠️ **本文档为早期方案草稿，已过时。**
+> 请以 [`docs/ecs-deploy-steps.md`](./ecs-deploy-steps.md) 为准——它包含华为云 ECS
+> (openEuler 20.03 / aarch64) 的实测部署步骤，以及 ChromaDB 端口改为 8080、
+> MySQL/Python 镜像 ARM 架构修复、seccomp 线程修复等实际踩坑记录。
+
 ## 架构概览
 
 ```

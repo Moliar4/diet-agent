@@ -228,6 +228,8 @@ curl http://127.0.0.1:8000/ | head -c 200    # 返回 HTML（<div id="app">）�
 | pip 报 `RuntimeError: can't start new thread` | ARM 小规格 ECS 线程数受限，pip 的 rich 进度条开不了线程。Dockerfile 已加 `--progress-bar off`；若服务器上是旧文件，执行 `sed -i 's/pip install --no-cache-dir -r/pip install --no-cache-dir --progress-bar off -r/' backend/Dockerfile` 后重建 |
 | backend 反复 `Restarting (133)`，日志卡在 `Application startup complete` 后崩溃 | ARM 上 uvloop 0.23 会 SIGTRAP。compose 已给 backend 加 `--loop asyncio`；服务器上是旧文件则执行 `sed -i '/container_name: diet-backend/a\    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --loop asyncio' docker-compose.yml` 后 `docker-compose up -d backend` |
 | `exec format error` | python:3.9-slim 拉成了 amd64，同 MySQL 修复方式，按 digest 拉 arm64 版 |
+| 容器全 Up、`/api/ping` 却返回 `Internal Server Error`，日志反复 `RuntimeError: can't start new thread` | Docker 18.09（2018 年）默认 seccomp 策略在 aarch64 上拦截 Python 建线程所需的 clone 调用——任何新线程都建不了。compose 已给 backend 加 `security_opt: seccomp=unconfined`；服务器上是旧文件则给 backend 服务补上这两行后 `docker-compose up -d backend`：`    security_opt:` 与 `      - seccomp=unconfined` |
+| compose 报 `Unsupported config option for services.backend: 'pids_limit'` | openEuler 仓库的 docker-compose 1.22 不认这个字段，删掉该行即可；放开线程限制用 `security_opt: seccomp=unconfined` 就够了 |
 | 页面能开但接口 500 | `docker logs diet-backend` 看报错；多为数据库连接串密码与 MySQL 不一致 |
 | 改了代码要更新 | 本机重打包上传 → 服务器 `tar xzf` → `docker-compose up -d --build backend` |
 
