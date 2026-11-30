@@ -57,12 +57,14 @@ FOOD_PORTIONS = [
         "icon": "noodle",
     },
     {
+        # 这里是干燕麦片（食谱 items 里的 40g 指的是干重），不是燕麦粥。
+        # 原来写成「一拳头大小的燕麦粥 / 200g」，导致 40g 燕麦片被描述成半拳燕麦粥。
         "food_name": "燕麦片",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的燕麦粥",
-        "gram_weight": 200,
-        "calories": 150,
-        "protein": 6.4,
+        "visual_unit": "把",
+        "unit_label": "一把燕麦片",
+        "gram_weight": 40,
+        "calories": 151,
+        "protein": 5.8,
         "carbs": 26.0,
         "fat": 2.6,
         "category": "主食",
@@ -206,11 +208,13 @@ FOOD_PORTIONS = [
         "food_name": "豆腐",
         "visual_unit": "掌心",
         "unit_label": "一块掌心大小的豆腐",
-        "gram_weight": 100,
-        "calories": 81,
-        "protein": 8.1,
-        "carbs": 1.9,
-        "fat": 3.7,
+        # 一份按 150g 记：食谱生成器（INGREDIENT_RULES）默认也是 150g，
+        # 原来写 100g/81kcal，导致 150g 的豆腐被折算成「2.3 份掌心」。
+        "gram_weight": 150,
+        "calories": 114,
+        "protein": 12.2,
+        "carbs": 2.9,
+        "fat": 5.6,
         "category": "蛋白质",
         "icon": "tofu",
     },
@@ -376,6 +380,146 @@ FOOD_PORTIONS = [
         "category": "其他",
         "icon": "avocado",
     },
+
+    # ---- 补充：食谱生成器（estimate_items）实际会产出的食材 ----
+    # 这些名字原来不在库里，导致 portion_hint 只能靠菜名关键词硬猜。
+    # 克重沿用 agent/food_portions.py 里 INGREDIENT_RULES 的默认份量，
+    # 热量 = 该份量 × FOOD_KCAL 的每百克值。
+    {
+        "food_name": "小米粥",
+        "visual_unit": "碗",
+        "unit_label": "一小碗小米粥",
+        "gram_weight": 300,
+        "calories": 138,
+        "category": "主食",
+        "icon": "rice",
+    },
+    {
+        "food_name": "山药粥",
+        "visual_unit": "碗",
+        "unit_label": "一小碗山药粥",
+        "gram_weight": 300,
+        "calories": 171,
+        "category": "主食",
+        "icon": "rice",
+    },
+    {
+        "food_name": "菜肉包",
+        "visual_unit": "个",
+        "unit_label": "一个菜肉包",
+        "gram_weight": 120,
+        "calories": 264,
+        "category": "主食",
+        "icon": "bread",
+    },
+    {
+        "food_name": "全麦吐司",
+        "visual_unit": "片",
+        "unit_label": "一片全麦吐司",
+        "gram_weight": 35,
+        "calories": 88,
+        "category": "主食",
+        "icon": "bread",
+    },
+    {
+        "food_name": "面粉",
+        "visual_unit": "把",
+        "unit_label": "一把面粉",
+        "gram_weight": 60,
+        "calories": 218,
+        "category": "主食",
+        "icon": "bread",
+    },
+    {
+        "food_name": "鸡腿",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的鸡腿",
+        "gram_weight": 100,
+        "calories": 150,
+        "category": "蛋白质",
+        "icon": "chicken",
+    },
+    {
+        "food_name": "牛肉",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的牛肉",
+        "gram_weight": 100,
+        "calories": 250,
+        "category": "蛋白质",
+        "icon": "beef",
+    },
+    {
+        "food_name": "龙利鱼",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的龙利鱼",
+        "gram_weight": 100,
+        "calories": 90,
+        "category": "蛋白质",
+        "icon": "fish",
+    },
+    {
+        "food_name": "鲈鱼",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的鲈鱼",
+        "gram_weight": 100,
+        "calories": 105,
+        "category": "蛋白质",
+        "icon": "fish",
+    },
+    {
+        "food_name": "三文鱼",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的三文鱼",
+        "gram_weight": 100,
+        "calories": 208,
+        "category": "蛋白质",
+        "icon": "fish",
+    },
+    {
+        "food_name": "肉丸",
+        "visual_unit": "掌心",
+        "unit_label": "一个掌心大小的肉丸",
+        "gram_weight": 100,
+        "calories": 200,
+        "category": "蛋白质",
+        "icon": "meat",
+    },
+    {
+        "food_name": "木耳",
+        "visual_unit": "捧",
+        "unit_label": "一捧木耳",
+        "gram_weight": 30,
+        "calories": 8,
+        "category": "蔬菜",
+        "icon": "mushroom",
+    },
+    {
+        "food_name": "冬瓜",
+        "visual_unit": "捧",
+        "unit_label": "一捧冬瓜",
+        "gram_weight": 200,
+        "calories": 24,
+        "category": "蔬菜",
+        "icon": "vegetable",
+    },
+    {
+        "food_name": "芦笋",
+        "visual_unit": "捧",
+        "unit_label": "一捧芦笋",
+        "gram_weight": 100,
+        "calories": 20,
+        "category": "蔬菜",
+        "icon": "vegetable",
+    },
+    {
+        "food_name": "油麦菜",
+        "visual_unit": "捧",
+        "unit_label": "一捧油麦菜",
+        "gram_weight": 100,
+        "calories": 15,
+        "category": "蔬菜",
+        "icon": "vegetable",
+    },
 ]
 
 
@@ -390,3 +534,172 @@ VISUAL_UNITS = {
     "根": "一根的量，如香蕉、玉米",
     "把": "单手抓一把的量，适合坚果",
 }
+
+
+# 食材别名 → 库里的标准名。
+# 食谱生成器的食材明细（agent/food_portions.py）用的是「大米 / 糙米 / 时令蔬菜」这类写法，
+# 和库里的「米饭 / 糙米饭 / 绿叶蔬菜」不是同一个词，靠这张表对齐。
+ALIASES = {
+    "大米": "米饭",
+    "白米饭": "米饭",
+    "大米饭": "米饭",
+    "糙米": "糙米饭",
+    "杂粮米": "杂粮饭",
+    "五谷饭": "杂粮饭",
+    "藜麦": "藜麦饭",
+    "虾仁": "虾",
+    "白灼虾": "虾",
+    "鸡胸": "鸡胸肉",
+    "鸡丁": "鸡胸肉",
+    "混合坚果": "坚果",
+    "花生": "坚果",
+    "核桃": "坚果",
+    "时令蔬菜": "绿叶蔬菜",
+    "时蔬": "绿叶蔬菜",
+    "青菜": "绿叶蔬菜",
+    "生菜": "绿叶蔬菜",
+    "绿叶菜": "绿叶蔬菜",
+    "酸奶": "无糖酸奶",
+    "豆浆": "无糖豆浆",
+    "面包": "全麦面包",
+    "西红柿": "番茄",
+    "香菇": "菌菇",
+    "蘑菇": "菌菇",
+    "水煮蛋": "鸡蛋",
+    "煎蛋": "鸡蛋",
+    "荷包蛋": "鸡蛋",
+    "白饭": "米饭",
+}
+
+# 库里没有的食物，按菜名关键词猜一个视觉单位（宁可给粗略类比，也不回退成克数）
+_UNIT_HINTS = [
+    (("饭", "面", "粉", "粥", "薯", "玉米", "包", "馒头", "饼", "吐司", "麦片"), "拳头", 150),
+    (("鱼", "虾", "蟹", "肉", "鸡", "鸭", "牛", "羊", "蛋", "豆腐", "排", "丸"), "掌心", 100),
+    (("菜", "瓜", "菇", "菌", "笋", "豆芽", "海带", "木耳"), "捧", 100),
+    (("奶", "浆", "汤", "汁", "羹"), "杯", 250),
+    (("果", "莓", "蕉", "橙", "梨", "桃", "葡萄", "西瓜"), "拳头", 150),
+    (("坚果", "花生", "核桃", "杏仁", "瓜子"), "把", 15),
+]
+
+# 体积类单位用「XX 拳头大小」，计数类单位直接接食物名
+_SIZED_UNITS = ("拳头", "掌心")
+
+
+def _build_index() -> dict:
+    index = {}
+    for item in FOOD_PORTIONS:
+        index[item["food_name"]] = item
+    for alias, canonical in ALIASES.items():
+        entry = index.get(canonical)
+        if entry is not None:
+            index.setdefault(alias, entry)
+    return index
+
+
+_INDEX = _build_index()
+_MAX_KEY_LEN = max(len(key) for key in _INDEX)
+
+
+def find_portion(food_name: str):
+    """按标准名 / 别名 / 菜名包含关系查一条分量数据。
+
+    「清蒸鸡腿」会命中「鸡腿」，「糙米饭」优先命中自身而不是「米饭」。
+    """
+    name = (food_name or "").strip()
+    if not name:
+        return None
+    if name in _INDEX:
+        return _INDEX[name]
+
+    # 最长子串优先，避免「糙米饭」被「米饭」抢先匹配
+    for size in range(min(len(name), _MAX_KEY_LEN), 1, -1):
+        for start in range(0, len(name) - size + 1):
+            key = name[start:start + size]
+            if key in _INDEX:
+                return _INDEX[key]
+    return None
+
+
+def _guess_unit(food_name: str):
+    for keywords, unit, weight in _UNIT_HINTS:
+        if any(word in food_name for word in keywords):
+            return unit, weight
+    return "", 0
+
+
+def _format_amount(ratio: float) -> str:
+    """把 0.67 这类系数收敛到 0.5 的整数倍，最多 3 份。"""
+    return f"{min(3.0, max(0.5, round(ratio * 2) / 2)):g}"
+
+
+def portion_label(food_name: str, grams=None, calories=None) -> str:
+    """把「食材名 + 克重/热量」转成具象化描述。
+
+    - ``米饭`` 150kcal → ``一拳头大小的米饭``（正好一份时用库里的标准说法）
+    - ``鸡胸肉`` 150g/248kcal → ``约 1.5 掌心大小的鸡胸肉``
+    - 库里没有的 → 按关键词猜；连关键词都没有 → 空字符串（调用方自行兜底）
+
+    份量优先按**热量**折算：食谱 items 里的 grams 是「拆分热量用的内部值」，
+    不随总热量缩放（同一份 100g 米饭可能对应 174 或 311 kcal），拿它反推份量会
+    得到「0.5 拳头」这种偏小的结果。热量才是最终展示给用户的数，按它折算不会自相矛盾。
+    """
+    name = (food_name or "").strip()
+    if not name:
+        return ""
+    try:
+        grams_value = float(grams or 0)
+    except (TypeError, ValueError):
+        grams_value = 0.0
+    try:
+        kcal_value = float(calories or 0)
+    except (TypeError, ValueError):
+        kcal_value = 0.0
+
+    entry = find_portion(name)
+    if entry:
+        if kcal_value > 0 and entry["calories"]:
+            ratio = kcal_value / entry["calories"]
+        elif grams_value > 0 and entry["gram_weight"]:
+            ratio = grams_value / entry["gram_weight"]
+        else:
+            ratio = 1.0
+        # 别名（大米→米饭、糙米→糙米饭）用库里的标准名，读起来才顺
+        display = entry["food_name"] if name in ALIASES else name
+        if display == entry["food_name"] and 0.85 <= ratio <= 1.15:
+            return entry["unit_label"]
+        unit = entry["visual_unit"]
+        amount = _format_amount(ratio)
+        if unit in _SIZED_UNITS:
+            return f"约 {amount} {unit}大小的{display}"
+        return f"约 {amount} {unit}{display}"
+
+    unit, default_weight = _guess_unit(name)
+    if not unit:
+        return ""
+    amount = _format_amount(grams_value / default_weight) if grams_value > 0 and default_weight else "1"
+    if unit in _SIZED_UNITS:
+        return f"约 {amount} {unit}大小的{name}"
+    return f"约 {amount} {unit}{name}"
+
+
+def portion_hint_from_items(items) -> str:
+    """按食材明细逐项生成 portion_hint，例如：
+
+    ``[{'name': '鸡蛋', 'grams': 50}, {'name': '牛奶', 'grams': 250}]``
+    → ``一个鸡蛋；一杯牛奶``
+
+    这是 portion_hint 的唯一来源：不再按菜名关键词猜，避免「燕麦片被写成燕麦粥」
+    「鸡蛋被漏掉」「米饭与糙米饭重复」这类问题。
+    """
+    parts = []
+    seen = set()
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        label = portion_label(
+            item.get("name"), item.get("grams"), item.get("calories")
+        )
+        if label and label not in seen:
+            seen.add(label)
+            parts.append(label)
+    return "；".join(parts)

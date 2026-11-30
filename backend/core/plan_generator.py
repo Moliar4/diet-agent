@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from agent.food_portions import estimate_items
 
+from ..knowledge_base.portion_data import portion_hint_from_items
 from .rag_engine import detect_issues
 
 WEEK_DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -78,6 +79,7 @@ def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
     picked = []
     for offset in range(count):
         dish = pool[(start + offset) % len(pool)]
+        items = estimate_items(dish["dish_name"], dish["calories"])
         picked.append(
             {
                 "dish_name": dish["dish_name"],
@@ -86,68 +88,13 @@ def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
                 "carbs": dish["carbs"],
                 "fat": dish["fat"],
                 "tags": dish["tags"],
-                # 具象化分量描述（由 portion_engine 在运行时填充）
-                "portion_hint": _build_portion_hint(dish["dish_name"]),
+                # 具象化分量描述：按 items 逐项生成，和食材明细一一对应
+                "portion_hint": portion_hint_from_items(items),
                 # 食材明细（克重估算，供食谱详情页展示）
-                "items": estimate_items(dish["dish_name"], dish["calories"]),
+                "items": items,
             }
         )
     return picked
-
-
-def _build_portion_hint(dish_name: str) -> str:
-    """为菜品生成具象化分量提示（不依赖数据库，用内置规则快速匹配）。
-
-    数据库可用时，前端可进一步调用 /api/portions/dish 获取更详细的拆解。
-    这里只做快速提示，确保即使没有数据库也能输出具象化描述。
-    """
-    # 内置的菜名 -> 视觉分量描述规则
-    PORTION_HINTS = {
-        "米饭": "一拳头大小的米饭",
-        "糙米饭": "一拳头大小的糙米饭",
-        "杂粮饭": "一拳头大小的杂粮饭",
-        "藜麦饭": "一拳头大小的藜麦饭",
-        "荞麦面": "一拳头大小的荞麦面",
-        "燕麦": "一拳头大小的燕麦粥",
-        "鸡蛋": "一个鸡蛋",
-        "鸡胸": "一个掌心大小的鸡胸肉",
-        "鸡腿": "一个掌心大小的鸡腿肉",
-        "牛肉": "一个掌心大小的牛肉",
-        "牛腩": "一个掌心大小的牛腩",
-        "鱼": "一个掌心大小的鱼肉",
-        "虾": "一个掌心大小的虾仁",
-        "豆腐": "一块掌心大小的豆腐",
-        "牛奶": "一杯牛奶",
-        "豆浆": "一杯无糖豆浆",
-        "西兰花": "一捧西兰花",
-        "菠菜": "一捧菠菜",
-        "蔬菜": "一捧蔬菜",
-        "时蔬": "一捧时蔬",
-        "青菜": "一捧青菜",
-        "番茄": "一拳头大小的番茄",
-        "菌菇": "一捧菌菇",
-        "玉米": "一根中等大小的玉米",
-        "紫薯": "一拳头大小的紫薯",
-        "面包": "一片掌心大小的面包",
-        "吐司": "一片掌心大小的全麦吐司",
-        "坚果": "一小把坚果",
-        "酸奶": "一拳头大小的无糖酸奶",
-        "牛油果": "半个拳头大小的牛油果",
-        "蓝莓": "一捧蓝莓",
-        "苹果": "一个拳头大小的苹果",
-    }
-
-    parts = []
-    seen = set()
-    for keyword, hint in PORTION_HINTS.items():
-        if keyword in dish_name and hint not in seen:
-            seen.add(hint)
-            parts.append(hint)
-
-    if not parts:
-        return ""
-
-    return "；".join(parts)
 
 
 def _nutrition_goals(user: Any) -> dict:
@@ -322,6 +269,9 @@ def flatten_plan(plan_data: dict, nutrition_goals: dict) -> dict:
             if not options:
                 continue
             first = options[0]
+            items = first.get("items") or estimate_items(
+                first["dish_name"], first["calories"]
+            )
             meals.append(
                 {
                     "meal_type": meal["meal_type"],
@@ -330,9 +280,9 @@ def flatten_plan(plan_data: dict, nutrition_goals: dict) -> dict:
                     "protein": first["protein"],
                     "carbs": first["carbs"],
                     "fat": first["fat"],
-                    "portion_hint": first.get("portion_hint", ""),
-                    "items": first.get("items")
-                    or estimate_items(first["dish_name"], first["calories"]),
+                    # 旧计划里存下来的提示可能是按菜名猜的，这里统一按 items 重算
+                    "portion_hint": portion_hint_from_items(items),
+                    "items": items,
                 }
             )
         days.append({"day": day["day"], "meals": meals})
