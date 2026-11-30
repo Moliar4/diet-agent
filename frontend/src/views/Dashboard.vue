@@ -34,6 +34,7 @@ const plan = ref(null)
 const weight = ref(loadWeight())
 const mealLogs = ref([])
 const weather = ref(null)
+const city = ref('')
 
 const weekdayIndex = (new Date().getDay() + 6) % 7
 
@@ -113,22 +114,27 @@ async function load() {
         current: profile.weight_kg ?? weight.value.current,
         target: profile.target_weight_kg ?? weight.value.target
       }
-      // 天气 API（外部数据源）：按用户注册时选择的城市拉取运动建议，
-      // 接口降级（未配 Key / 网络异常）时静默隐藏横幅，不影响主流程
-      if (profile.city) {
-        try {
-          const w = await getWeatherAdvice(profile.city)
-          if (w?.available) weather.value = w
-        } catch {
-          /* 天气失败不影响页面 */
-        }
-      }
+      city.value = profile.city ?? ''
+      await loadWeather()
     }
     mealLogs.value = getTodayMealLogs()
   } catch (error) {
     ElMessage.error(error.message || '数据加载失败')
   } finally {
     loading.value = false
+  }
+}
+
+// 天气 API（外部数据源）：按用户所在城市拉取运动建议，
+// 接口降级（未配 Key / 网络异常）时静默隐藏横幅，不影响主流程
+async function loadWeather() {
+  weather.value = null
+  if (!city.value) return
+  try {
+    const w = await getWeatherAdvice(city.value)
+    if (w?.available) weather.value = w
+  } catch {
+    /* 天气失败不影响页面 */
   }
 }
 
@@ -142,14 +148,21 @@ async function handleSaveWeight(values) {
   try {
     const profile = await updateUserProfile(user.userId, {
       weight_kg: values.current,
-      target_weight_kg: values.target
+      target_weight_kg: values.target,
+      city: values.city || null
     })
     weight.value = {
       current: profile.weight_kg ?? values.current,
       target: profile.target_weight_kg ?? values.target
     }
+    const cityChanged = (profile.city ?? '') !== city.value
+    city.value = profile.city ?? ''
     localStorage.setItem(WEIGHT_KEY, JSON.stringify(weight.value))
-    ElMessage.success('体重已更新')
+    if (cityChanged) {
+      // 城市变了立即刷新天气横幅；没配好时静默隐藏
+      await loadWeather()
+    }
+    ElMessage.success(cityChanged ? '资料已更新' : '体重已更新')
   } catch (error) {
     ElMessage.error(error.message || '保存失败，请稍后再试')
   } finally {
@@ -264,6 +277,7 @@ onMounted(load)
       <WeightPanel
         :current="weight.current"
         :target="weight.target"
+        :city="city"
         :loading="savingWeight"
         @save="handleSaveWeight"
       />

@@ -1,9 +1,11 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import { CITY_OPTIONS } from '../constants/cities'
 
 const props = defineProps({
   current: { type: Number, default: 62 },
   target: { type: Number, default: 58 },
+  city: { type: String, default: '' },
   loading: { type: Boolean, default: false }
 })
 
@@ -11,14 +13,16 @@ const emit = defineEmits(['save'])
 
 const form = reactive({
   current: props.current,
-  target: props.target
+  target: props.target,
+  city: props.city
 })
 
 watch(
-  () => [props.current, props.target],
-  ([current, target]) => {
+  () => [props.current, props.target, props.city],
+  ([current, target, city]) => {
     form.current = current
     form.target = target
+    form.city = city
   }
 )
 
@@ -36,7 +40,8 @@ function save() {
   if (!Number.isFinite(form.current) || !Number.isFinite(form.target)) return
   emit('save', {
     current: Number(form.current),
-    target: Number(form.target)
+    target: Number(form.target),
+    city: (form.city || '').trim()
   })
 }
 </script>
@@ -78,14 +83,30 @@ function save() {
           <span class="unit">kg</span>
         </div>
       </label>
+
+      <label class="weight-field">
+        <span class="field-label">所在城市</span>
+        <div class="field-input city-input">
+          <el-select
+            v-model="form.city"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            placeholder="选择或输入城市"
+          >
+            <el-option v-for="c in CITY_OPTIONS" :key="c" :label="c" :value="c" />
+          </el-select>
+        </div>
+      </label>
     </div>
 
     <div class="weight-summary">{{ gapText }}</div>
 
     <div class="weight-foot">
-      <span class="hint">无需设备，手动填一下就更新</span>
+      <span class="hint">城市用于个性化运动天气建议</span>
       <el-button type="primary" size="small" :loading="loading" @click="save">
-        保存体重
+        保存
       </el-button>
     </div>
   </div>
@@ -121,6 +142,10 @@ function save() {
 
 .field-input :deep(.el-input-number) {
   width: 118px;
+}
+
+.field-input.city-input :deep(.el-select) {
+  width: 150px;
 }
 
 .unit {
