@@ -24,7 +24,7 @@ from .core.responses import fail, ok
 from .core.security import hash_password
 from .knowledge_base.init_data import KNOWLEDGE_DOCS
 from .knowledge_base.portion_data import FOOD_PORTIONS
-from .routers import agent, auth, chat, health, meal_plan, portions, preferences, users
+from .routers import agent, auth, chat, health, meal_plan, portions, preferences, users, weather
 
 
 def _seed_knowledge(db: Session) -> None:
@@ -226,6 +226,7 @@ for router in (
     portions.router,
     agent.router,
     chat.router,
+    weather.router,
 ):
     app.include_router(router)
 

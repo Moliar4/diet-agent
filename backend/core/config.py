@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     # 是否在食谱中输出具象化描述（一拳头米饭、一个掌心鸡胸肉等）
     PORTION_VISUAL_ENABLED: bool = True
 
+    # ---- 天气数据（和风天气 API，多源异构数据采集 · 外部 API 源）----
+    # https://dev.qweather.com 免费注册；留空时运动建议接口优雅降级，不影响其它功能
+    WEATHER_API_KEY: str = ""
+    WEATHER_BASE_URL: str = "https://devapi.qweather.com"
+    # 经纬度（"经度,纬度"），默认北京；换成自己城市见和风天气文档
+    WEATHER_LOCATION: str = "116.41,39.92"
+
     # ---- 前端页面托管 ----
     # auto：存在 frontend/dist（执行过 npm run build）就由后端直接托管前端页面
     # true：强制托管（目录不存在时启动报错）
