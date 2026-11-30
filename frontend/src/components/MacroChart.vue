@@ -20,15 +20,19 @@ let observer = null
 
 const colors = ['#0f9d6e', '#5bbf9f', '#9fd9c5']
 
+// 营养素标签前的 emoji；canvas 渲染需要显式指定 emoji 字体栈
+const MACRO_EMOJI = { 蛋白质: '🍗', 碳水: '🍚', 脂肪: '🥑' }
+const EMOJI_FONT = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Microsoft YaHei", sans-serif'
+
 function render() {
   if (!chart) return
-  const labels = props.macros.map((m) => m.label)
+  const labels = props.macros.map((m) => `${MACRO_EMOJI[m.label] || ''} ${m.label}`.trim())
   const targets = props.macros.map((m) => m.target)
   const values = props.macros.map((m) => m.value)
   const maxTarget = Math.max(...targets, 1)
 
   chart.setOption({
-    grid: { left: 56, right: 76, top: 6, bottom: 6 },
+    grid: { left: 78, right: 76, top: 6, bottom: 6 },
     xAxis: {
       type: 'value',
       max: Math.round(maxTarget * 1.18),
@@ -39,7 +43,7 @@ function render() {
       data: labels,
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: '#43564c', fontSize: 12 }
+      axisLabel: { color: '#43564c', fontSize: 12, fontFamily: EMOJI_FONT }
     },
     series: [
       {
