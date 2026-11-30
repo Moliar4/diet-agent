@@ -65,8 +65,14 @@ def _unavailable(reason: str) -> Dict[str, Any]:
     }
 
 
-# GeoAPI 与天气 API 是两个域名，城市名 → 坐标需要先查 GeoAPI
-_GEO_BASE_URL = "https://geoapi.qweather.com"
+# GeoAPI 与天气 API 的域名规则：
+# - 老版分离域名（WEATHER_BASE_URL 为 devapi/api.qweather.com）：GeoAPI 用 geoapi.qweather.com
+# - 新版专属 API Host（控制台分配，如 abc123.re.qweather.com）：GeoAPI 路径为 {host}/geo/v2/city/lookup
+def _geo_base_url() -> str:
+    base = settings.WEATHER_BASE_URL.rstrip("/")
+    if base.endswith("qweather.com"):
+        return "https://geoapi.qweather.com"
+    return f"{base}/geo"
 
 
 async def resolve_city(city_name: str, key: str) -> Optional[str]:
@@ -76,7 +82,7 @@ async def resolve_city(city_name: str, key: str) -> Optional[str]:
     try:
         async with httpx.AsyncClient(timeout=6) as client:
             resp = await client.get(
-                f"{_GEO_BASE_URL}/v2/city/lookup",
+                f"{_geo_base_url()}/v2/city/lookup",
                 params={"location": city_name.strip(), "key": key},
                 headers={"Accept-Encoding": "gzip"},
             )
@@ -116,7 +122,7 @@ async def get_sports_advice(city: Optional[str] = None) -> Dict[str, Any]:
             resp = await client.get(
                 f"{settings.WEATHER_BASE_URL.rstrip('/')}/v7/weather/now",
                 params={
-                    "location": settings.WEATHER_LOCATION,
+                    "location": location,  # 优先用户解析出的城市坐标，否则回退默认
                     "key": key,
                 },
                 headers={"Accept-Encoding": "gzip"},  # 和风天气 v7 要求 gzip
