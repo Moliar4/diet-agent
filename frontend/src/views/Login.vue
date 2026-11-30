@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { login } from '../api/auth'
 import { useUserStore } from '../stores/user'
+import logo from '../assets/logo.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -50,7 +51,7 @@ async function submit() {
   <div class="auth-page">
     <div class="auth-shell">
       <section class="auth-brand">
-        <div class="brand-top"><span class="dot"></span> 轻衡</div>
+        <div class="brand-top"><img class="brand-logo" :src="logo" alt="" /> 轻衡</div>
 
         <div class="brand-copy">
           <h1>懂你的体检报告，<br />更懂你的中国胃。</h1>
@@ -186,11 +187,10 @@ async function submit() {
   letter-spacing: -.01em;
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ffd98a;
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
 }
 
 .brand-copy {

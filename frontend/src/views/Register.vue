@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { Lock, Message, User } from '@element-plus/icons-vue'
 import { register } from '../api/auth'
 import { CITY_OPTIONS } from '../constants/cities'
+import logo from '../assets/logo.png'
 
 // 注册分两步：先建账号，再填体征（性别/年龄/身高/体重/目标体重/城市/健康目标）。
 // 体征数据注册时入库，登录后 BMI、热量目标、天气建议、食谱推荐立即有数据可用。
@@ -134,7 +135,7 @@ async function submit() {
   <div class="auth-page">
     <div class="auth-shell">
       <section class="auth-brand">
-        <div class="brand-top"><span class="dot"></span> 轻衡</div>
+        <div class="brand-top"><img class="brand-logo" :src="logo" alt="" /> 轻衡</div>
 
         <div class="brand-copy">
           <h1>先认识你，<br />再安排每一顿饭。</h1>
@@ -409,11 +410,10 @@ async function submit() {
   letter-spacing: -.01em;
 }
 
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ffd98a;
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
 }
 
 .brand-copy {

@@ -9,6 +9,7 @@ import ExerciseCard from '../components/ExerciseCard.vue'
 import UnitBadge from '../components/UnitBadge.vue'
 import { describeFactor } from '../utils/portionUnits'
 import { useUserStore } from '../stores/user'
+import logo from '../assets/logo.png'
 
 const user = useUserStore()
 const userId = computed(() => user.userId || 1)
@@ -261,7 +262,7 @@ onMounted(() => {
     <section class="card chat-card">
       <div class="chat-head">
         <div class="agent-id">
-          <span class="agent-avatar"><el-icon><MagicStick /></el-icon></span>
+          <span class="agent-avatar"><img :src="logo" alt="AI 营养师" /></span>
           <span class="agent-name">
             <strong>AI 营养师</strong>
             <small><i></i> 文字问答 + 餐食图片分析</small>
@@ -277,7 +278,9 @@ onMounted(() => {
           class="message"
           :class="message.role"
         >
-          <span v-if="message.role === 'assistant'" class="msg-avatar">AI</span>
+          <span v-if="message.role === 'assistant'" class="msg-avatar">
+            <img :src="logo" alt="" />
+          </span>
 
           <div class="bubble-wrap">
             <template v-if="message.role === 'user'">
@@ -386,12 +389,12 @@ onMounted(() => {
         </div>
 
         <div v-if="sending" class="message assistant">
-          <span class="msg-avatar">AI</span>
+          <span class="msg-avatar"><img :src="logo" alt="" /></span>
           <div class="bubble typing"><i></i><i></i><i></i></div>
         </div>
 
         <div v-if="analyzingMeal" class="message assistant">
-          <span class="msg-avatar">AI</span>
+          <span class="msg-avatar"><img :src="logo" alt="" /></span>
           <div class="bubble typing-text">正在识别图片、折算热量…</div>
         </div>
       </div>
@@ -531,10 +534,19 @@ onMounted(() => {
   place-items: center;
   width: 36px;
   height: 36px;
+  overflow: hidden;
   border-radius: 12px 12px 12px 4px;
   background: var(--primary-soft);
   color: var(--primary-ink);
   font-size: 17px;
+}
+
+.agent-avatar img,
+.msg-avatar img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
 }
 
 .agent-name {
@@ -595,6 +607,7 @@ onMounted(() => {
   width: 26px;
   height: 26px;
   margin-top: 2px;
+  overflow: hidden;
   border-radius: 9px;
   background: var(--primary-soft);
   color: var(--primary-ink);
