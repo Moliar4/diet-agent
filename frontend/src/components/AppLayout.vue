@@ -85,7 +85,6 @@ async function handleLogout() {
           <p>{{ route.meta.subtitle }}</p>
         </div>
         <div class="top-right">
-          <span class="sync-chip"><i></i> 设备已同步</span>
           <span class="today-text">{{ todayText }}</span>
         </div>
       </header>
@@ -259,25 +258,6 @@ async function handleLogout() {
   padding-bottom: 3px;
 }
 
-.sync-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
-  border-radius: 99px;
-  background: var(--primary-soft);
-  color: var(--primary-ink);
-  font-size: 11.5px;
-  font-weight: 550;
-}
-
-.sync-chip i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
 .today-text {
   font-size: 12px;
   color: var(--muted);
@@ -351,10 +331,6 @@ async function handleLogout() {
 
   .page-titles h1 {
     font-size: 20px;
-  }
-
-  .sync-chip {
-    display: none;
   }
 }
 </style>

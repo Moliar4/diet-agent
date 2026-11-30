@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { getExerciseVideo, bilibiliSrc, MOOC_COURSE_URL } from '../constants/exerciseVideos'
 
 const props = defineProps({
@@ -11,7 +11,6 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'update:amount'])
 
 const video = getExerciseVideo(props.preset.name)
-const videoVisible = ref(false)
 const videoSrc = computed(() =>
   video?.type === 'bilibili' ? bilibiliSrc(video) : video?.src || ''
 )
@@ -54,19 +53,8 @@ function updateAmount(value) {
   >
     <div class="ex-top">
       <span class="ex-name">{{ preset.name }}</span>
-      <span class="ex-top-right">
-        <button
-          v-if="video"
-          class="ex-video-btn"
-          type="button"
-          title="查看教学视频"
-          @click.stop="videoVisible = true"
-        >
-          ▶ 教学
-        </button>
-        <span v-if="isSaved" class="ex-flag saved">已记录</span>
-        <span v-else-if="isSelected" class="ex-flag">✓</span>
-      </span>
+      <span v-if="isSaved" class="ex-flag saved">已记录</span>
+      <span v-else-if="isSelected" class="ex-flag">✓</span>
     </div>
 
     <span v-if="preset.note" class="ex-note">{{ preset.note }}</span>
@@ -89,46 +77,38 @@ function updateAmount(value) {
       默认 {{ preset.base_amount }}{{ preset.unit }} · 约 {{ baseBurn }} kcal
     </span>
 
-    <el-dialog
-      v-model="videoVisible"
-      :title="`${preset.name} · ${video?.title || '教学视频'}`"
-      width="680px"
-      destroy-on-close
-      align-center
-      class="ex-video-dialog"
-    >
-      <div class="ex-video-wrap">
-        <video
-          v-if="video?.type === 'file'"
-          :src="videoSrc"
-          controls
-          autoplay
-          muted
-          loop
-          playsinline
-          class="ex-video-player"
-        ></video>
+    <div v-if="video" class="ex-video" @click.stop>
+      <div class="ex-video-frame">
         <iframe
-          v-else
+          v-if="video.type === 'bilibili'"
           :src="videoSrc"
           scrolling="no"
           frameborder="no"
           allowfullscreen="true"
+          loading="lazy"
           class="ex-video-player"
         ></iframe>
+        <video
+          v-else
+          :src="videoSrc"
+          controls
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          class="ex-video-player"
+        ></video>
       </div>
-      <template #footer>
-        <div class="ex-video-foot">
-          <span class="ex-video-ref">
-            训练方法参考：
-            <a :href="video?.moocUrl || MOOC_COURSE_URL" target="_blank" rel="noopener">
-              浙江大学 MOOC《体能》{{ video?.moocLabel ? '· ' + video.moocLabel : '' }}
-            </a>
-          </span>
-          <el-button type="primary" size="small" @click="videoVisible = false">关闭</el-button>
-        </div>
-      </template>
-    </el-dialog>
+      <span class="ex-video-title">{{ video.title }}</span>
+      <a
+        class="ex-video-ref"
+        :href="video.moocUrl || MOOC_COURSE_URL"
+        target="_blank"
+        rel="noopener"
+      >
+        训练方法参考：浙江大学 MOOC《体能》{{ video.moocLabel ? '· ' + video.moocLabel : '' }}
+      </a>
+    </div>
   </div>
 </template>
 
@@ -173,30 +153,17 @@ function updateAmount(value) {
   gap: 8px;
 }
 
-.ex-top-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.ex-video {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  cursor: default;
 }
 
-.ex-video-btn {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  background: #fff;
-  color: var(--primary-ink);
-  font-size: 10.5px;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: border-color .16s ease, color .16s ease;
-}
-
-.ex-video-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.ex-video-wrap {
+.ex-video-frame {
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
@@ -210,24 +177,21 @@ function updateAmount(value) {
   border: 0;
 }
 
-.ex-video-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.ex-video-title {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary-ink);
 }
 
 .ex-video-ref {
-  font-size: 12px;
+  font-size: 10.5px;
   color: var(--muted);
-}
-
-.ex-video-ref a {
-  color: var(--primary);
   text-decoration: none;
 }
 
-.ex-video-ref a:hover {
+.ex-video-ref:hover {
+  color: var(--primary);
   text-decoration: underline;
 }
 
