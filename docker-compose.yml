@@ -99,6 +99,10 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://open.bigmodel.cn/api/paas/v4/}
       LLM_MODEL: ${LLM_MODEL:-glm-4-flash}
+      # 向量检索必须和灌库脚本用同一个 embedding 模型，智谱是 embedding-3；
+      # 留空会退回 OpenAI 默认名 text-embedding-3-small，在智谱接口上直接 404。
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embedding-3}
       VISION_MODEL: ${VISION_MODEL:-glm-4v-flash}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-prod}
       CORS_ORIGINS: '["http://113.44.128.140:8000","http://localhost:8000"]'

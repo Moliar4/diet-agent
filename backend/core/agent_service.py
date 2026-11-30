@@ -106,5 +106,5 @@ def status() -> Dict[str, Any]:
         ),
         "vision_model": llm_client.settings.VISION_MODEL or None,
         "ocr_configured": ocr_client.configured(),
-        "vector_store": "chromadb" if rag_engine.vector_store.available else "keyword",
+        "vector_store": rag_engine.vector_store.mode,
     }
