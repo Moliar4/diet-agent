@@ -138,7 +138,7 @@ async def get_sports_advice(city: Optional[str] = None) -> Dict[str, Any]:
     temp = _safe_float(now.get("temp"))
     wind_scale = _safe_int(now.get("windScale"), default=0)
     text = str(now.get("text", ""))
-    scene, message = _suggestion(text, temp, wind_scale)
+    advice = _suggestion(text, temp, wind_scale)  # 返回 {"scene":..., "message":...}
 
     return {
         "available": True,
@@ -154,10 +154,7 @@ async def get_sports_advice(city: Optional[str] = None) -> Dict[str, Any]:
             "humidity": _safe_float(now.get("humidity")),
             "precip": _safe_float(now.get("precip")),
         },
-        "advice": {
-            "scene": scene,
-            "message": message,
-        },
+        "advice": advice,
         "obs_time": now.get("obsTime"),
     }
 
