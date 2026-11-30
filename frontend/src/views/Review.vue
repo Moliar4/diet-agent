@@ -3,15 +3,31 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getLatestPlan } from '../api/plan'
-import { getTodayIot } from '../api/iot'
+import { getUserProfile } from '../api/user'
+import { useUserStore } from '../stores/user'
 import { getTodayExerciseLogs, getTodayMealLogs } from '../utils/dailyLog'
 import StatTile from '../components/StatTile.vue'
 
 const router = useRouter()
+const user = useUserStore()
+
+const WEIGHT_KEY = 'diet_weight_goal'
+
+function loadWeight() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEIGHT_KEY))
+    if (saved && Number.isFinite(saved.current) && Number.isFinite(saved.target)) {
+      return saved
+    }
+  } catch {
+    /* 忽略损坏的本地数据 */
+  }
+  return { current: 62, target: 58 }
+}
 
 const loading = ref(true)
 const plan = ref(null)
-const iot = ref({ weight: 0, steps: 0, last_sync_time: '' })
+const weight = ref(loadWeight())
 const exerciseLogs = ref([])
 const mealLogs = ref([])
 
@@ -41,16 +57,11 @@ const extraCalories = computed(() =>
 
 const consumed = computed(() => planConsumed.value + extraCalories.value)
 
-const steps = computed(() => Number(iot.value.steps || 0))
-
-// 步行消耗按约 0.04 kcal/步 估算，仅用于方向性复盘，不追求精确
-const stepBurn = computed(() => Math.round(steps.value * 0.04))
-
 const workoutBurn = computed(() =>
   exerciseLogs.value.reduce((sum, log) => sum + Number(log.calories_burn || 0), 0)
 )
 
-const totalBurn = computed(() => stepBurn.value + workoutBurn.value)
+const totalBurn = computed(() => workoutBurn.value)
 const available = computed(() => target.value + totalBurn.value)
 const balance = computed(() => available.value - consumed.value)
 const isDeficit = computed(() => balance.value >= 0)
@@ -72,12 +83,6 @@ const advice = computed(() => {
     )
   }
 
-  if (steps.value < 8000) {
-    items.push(`步数 ${steps.value.toLocaleString()}，还没到 8,000，晚饭后散步 15 分钟就够。`)
-  } else {
-    items.push('今日步数已经达标，继续保持这个节奏。')
-  }
-
   if (mealLogs.value.length) {
     items.push(
       `今天额外记录了 ${mealLogs.value.length} 顿（${extraCalories.value} kcal），已计入复盘，不用再心算。`
@@ -88,6 +93,8 @@ const advice = computed(() => {
     items.push(
       `已完成 ${exerciseLogs.value.length} 次运动打卡，合计回补 ${workoutBurn.value} kcal。`
     )
+  } else {
+    items.push('今天还没有运动打卡，饭后散步 15 分钟也算一次活动。')
   }
 
   return items
@@ -96,9 +103,17 @@ const advice = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const [planData, iotData] = await Promise.all([getLatestPlan(), getTodayIot()])
+    const [planData, profile] = await Promise.all([
+      getLatestPlan(),
+      user.userId ? getUserProfile(user.userId) : Promise.resolve(null)
+    ])
     plan.value = planData
-    iot.value = iotData
+    if (profile) {
+      weight.value = {
+        current: profile.weight_kg ?? weight.value.current,
+        target: profile.target_weight_kg ?? weight.value.target
+      }
+    }
     exerciseLogs.value = getTodayExerciseLogs()
     mealLogs.value = getTodayMealLogs()
   } catch (error) {
@@ -148,7 +163,7 @@ onMounted(load)
         icon="Position"
         :value="totalBurn.toLocaleString()"
         unit="kcal"
-        :note="`步数 ${stepBurn.toLocaleString()} + 打卡 ${workoutBurn.toLocaleString()}`"
+        :note="`运动打卡 ${exerciseLogs.length} 次`"
       />
       <StatTile
         label="可用额度"
@@ -158,11 +173,11 @@ onMounted(load)
         note="目标热量 + 运动回补"
       />
       <StatTile
-        label="今日步数"
+        label="当前体重"
         icon="TrendCharts"
-        :value="steps.toLocaleString()"
-        unit="步"
-        :note="iot.last_sync_time ? `同步于 ${iot.last_sync_time.slice(11, 16)}` : '待同步'"
+        :value="weight.current"
+        unit="kg"
+        :note="`目标 ${weight.target} kg`"
       />
     </section>
 
@@ -185,10 +200,6 @@ onMounted(load)
           <div class="ledger-row">
             <span>基础热量预算</span>
             <b class="plus">+{{ target.toLocaleString() }} kcal</b>
-          </div>
-          <div class="ledger-row">
-            <span>步数消耗（{{ steps.toLocaleString() }} 步）</span>
-            <b class="plus">+{{ stepBurn.toLocaleString() }} kcal</b>
           </div>
           <div class="ledger-row">
             <span>运动打卡（{{ exerciseLogs.length }} 次）</span>

@@ -200,11 +200,6 @@ const state = {
     target_calories: TARGET_CALORIES,
     days: WEEK_DAYS
   },
-  iot: {
-    weight: 65.5,
-    steps: 8500,
-    last_sync_time: formatDateTime(new Date())
-  },
   plans: []
 }
 
@@ -322,6 +317,7 @@ const MOCK_USER = {
   age: 29,
   height_cm: 165,
   weight_kg: 62,
+  target_weight_kg: 58,
   health_goals: ['减脂', '控糖'],
   bmi: 22.8
 }
@@ -489,21 +485,15 @@ export async function mockAdapter(config) {
     return ok(null, '打卡成功，已计入今日复盘')
   }
 
-  if (method === 'post' && url === '/iot/sync') {
-    if (config.data && typeof config.data === 'object') {
-      if (typeof config.data.weight === 'number') state.iot.weight = config.data.weight
-      if (typeof config.data.steps === 'number') state.iot.steps = config.data.steps
-    }
-    state.iot.last_sync_time = formatDateTime(new Date())
-    return ok(null, '同步成功')
-  }
-
-  if (method === 'get' && url === '/iot/today') {
-    return ok({ ...state.iot })
-  }
-
   if (method === 'get' && /^\/users\/\d+$/.test(url)) {
     return ok({ ...MOCK_USER })
+  }
+
+  if (method === 'put' && /^\/users\/\d+$/.test(url)) {
+    if (config.data && typeof config.data === 'object') {
+      Object.assign(MOCK_USER, config.data)
+    }
+    return ok({ ...MOCK_USER }, '资料已更新')
   }
 
   if (method === 'get' && /^\/health\/\d+$/.test(url)) {

@@ -175,10 +175,36 @@ DATABASE_URL=mysql+pymysql://diet_user:第3步设置的密码@113.44.128.140:330
 "D:/Anaconda/envs/datatask/python.exe" -m backend.scripts.migrate_to_cloud
 ```
 
-看到「🎉 云端数据库迁移完成」即成功。脚本会建 8 张表并灌入内置数据（营养知识 30+ 条、
+看到「🎉 云端数据库迁移完成」即成功。脚本会建 7 张表并灌入内置数据（营养知识 30+ 条、
 分量映射 30 条、demo 账号 demo/demo123）。
 
 4. **删掉临时的 3306 规则**。
+
+### 4.1 本次新增：用户体重接口（B 执行数据库变更）
+
+今日概览改为手动填写「当前体重 / 目标体重」，需要 `users` 表新增一列。**存量云端库**执行：
+
+服务器 $（进入 MySQL 容器后）：
+
+```bash
+docker exec -it diet-mysql mysql -u root -p diet_agent
+```
+
+```sql
+ALTER TABLE users ADD COLUMN target_weight_kg FLOAT NULL COMMENT '目标体重 kg' AFTER weight_kg;
+```
+
+> 新库直接用 `backend/init.sql` 建表即可，已包含该列；只有已经上云的存量库需要执行上面的
+> `ALTER`。只改 `users` 表，不动其他表和数据卷。
+
+对应接口（前端已接入，完整字段见 `docs/api_contract.md` 3.4）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/users/{user_id}` | 返回 `weight_kg`、`target_weight_kg`、`bmi` |
+| PUT | `/api/users/{user_id}` | 请求体 `{ "weight_kg": 62.0, "target_weight_kg": 58.0 }` |
+
+鉴权：`Authorization: Bearer <token>`，只能修改自己的资料。
 
 ---
 

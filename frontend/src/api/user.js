@@ -1,5 +1,13 @@
 import { request } from './request'
 
+export function getUserProfile(userId) {
+  return request({ url: `/users/${userId}`, method: 'get' })
+}
+
+export function updateUserProfile(userId, data) {
+  return request({ url: `/users/${userId}`, method: 'put', data })
+}
+
 export function saveHealthReport(data) {
   return request({ url: '/user/health-report', method: 'post', data })
 }

@@ -31,7 +31,6 @@ from backend.core.database import Base, SessionLocal, engine
 from backend.core.models import (
     FoodPortion,
     HealthReport,
-    IotState,
     MealPlan,
     NutritionKnowledge,
     TastePreference,
@@ -134,6 +133,7 @@ def seed_data():
                 age=29,
                 height_cm=165,
                 weight_kg=62,
+                target_weight_kg=58,
                 health_goals=["减脂", "控糖"],
             )
             db.add(user)
@@ -162,13 +162,7 @@ def seed_data():
                 meal_count=3,
                 knee_injury=True,
             )
-            iot_state = IotState(
-                user_id=user.id,
-                weight=62,
-                steps=8500,
-                last_sync_time="2026-11-13 08:00:00",
-            )
-            db.add_all([report, pref, iot_state])
+            db.add_all([report, pref])
             db.commit()
             print("✅ Demo 用户：创建成功（demo / demo123）")
         else:

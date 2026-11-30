@@ -34,6 +34,7 @@ def create_user(payload: UserCreate, db: Session = Depends(get_db)):
         age=payload.age,
         height_cm=payload.height_cm,
         weight_kg=payload.weight_kg,
+        target_weight_kg=payload.target_weight_kg,
         health_goals=payload.health_goals or [],
     )
     db.add(user)

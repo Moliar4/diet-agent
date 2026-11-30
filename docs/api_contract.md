@@ -113,6 +113,33 @@
     ```
 *   **响应体**：`data` 为 null，提示保存成功。
 
+### 3.4 更新体重资料
+*   **路径**：`PUT /api/users/{user_id}`
+*   **说明**：今日概览的「当前体重 / 目标体重」手动保存；仅更新传入字段，未传字段保持不变，用户只能修改自己的资料。
+*   **请求头**：`Authorization: Bearer <token>`
+*   **请求体**：
+    ```json
+    {
+      "weight_kg": 62.0,          // 当前体重 (kg)，选填
+      "target_weight_kg": 58.0    // 目标体重 (kg)，选填
+    }
+    ```
+*   **响应体**：
+    ```json
+    {
+      "code": 200,
+      "message": "资料已更新",
+      "data": {
+        "id": 1,
+        "username": "demo",
+        "weight_kg": 62.0,
+        "target_weight_kg": 58.0,
+        "bmi": 22.8
+      }
+    }
+    ```
+*   **获取资料**：`GET /api/users/{user_id}` 返回同样的用户结构，包含 `weight_kg`、`target_weight_kg` 和 `bmi`。
+
 ---
 
 ## 4. 智能计划模块 (Plan)
@@ -242,42 +269,11 @@
 
 ---
 
-## 6. 物联网设备同步模块 (IoT)
+## 6. 10.pdf 复现接口（FastAPI）
 
-### 6.1 接收设备静默推送
-*   **路径**：`POST /api/iot/sync`
-*   **说明**：模拟手环/体脂秤通过 Webhook 推送数据给后端，无需用户手动输入。
-*   **请求体**：
-    ```json
-    {
-      "device_type": "scale",    // 设备类型：scale(体脂秤), band(手环)
-      "weight": 65.5,            // 体重 (kg)
-      "steps": 8500              // 今日步数
-    }
-    ```
-*   **响应体**：`data` 为 null。
+以下接口与第 3–5 节的兼容接口并存，后端实现位于 `backend/routers/`，统一返回 `{ code, message, data }`。
 
-### 6.2 获取今日IoT看板数据
-*   **路径**：`GET /api/iot/today`
-*   **响应体**：
-    ```json
-    {
-      "code": 200,
-      "message": "success",
-      "data": {
-        "weight": 65.5,
-        "steps": 8500,
-        "last_sync_time": "2023-10-24 08:00:00"
-      }
-    }
-    ```
----
-
-## 7. 10.pdf 复现接口（FastAPI）
-
-以下接口与第 3–6 节的兼容接口并存，后端实现位于 `backend/routers/`，统一返回 `{ code, message, data }`。
-
-### 7.1 用户与体征
+### 6.1 用户与体征
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -290,7 +286,7 @@
 | GET | `/api/preferences/{user_id}` | 获取口味偏好 |
 | POST / PUT | `/api/preferences/{user_id}` | 保存口味偏好 |
 
-### 7.2 智能食谱
+### 6.2 智能食谱
 
 *   **生成**：`POST /api/meal-plans/generate/{user_id}`，请求体可选 `{ "plan_name": "一周轻食计划" }`
 *   **列表**：`GET /api/meal-plans/{user_id}`
@@ -356,7 +352,7 @@
 
 `shopping_list` 由 Agent 在生成食谱时一并产出；未配置大模型时，后端会从 7 天菜名中提取高频食材生成规则版清单。
 
-### 7.3 AI 营养师
+### 6.3 AI 营养师
 
 *   **问答**：`POST /api/agent/chat/{user_id}`，请求体 `{ "message": "尿酸高能不能吃虾" }`
     *   响应 `data`：`{ "reply": "...", "answer": "...", "sources": ["高尿酸饮食建议"], "issues": ["高尿酸"], "agent": { "engine": "langgraph | sequential", "used_llm": true } }`

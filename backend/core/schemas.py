@@ -11,6 +11,7 @@ class UserCreate(BaseModel):
     age: Optional[int] = Field(default=None, ge=1, le=120)
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     health_goals: Optional[list[str]] = None
 
 
@@ -20,6 +21,7 @@ class UserUpdate(BaseModel):
     age: Optional[int] = Field(default=None, ge=1, le=120)
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     health_goals: Optional[list[str]] = None
 
 
@@ -88,9 +90,3 @@ class ExerciseLogIn(BaseModel):
     duration: str = Field(min_length=1, max_length=50)
     name: Optional[str] = Field(default=None, max_length=50)
     calories_burn: Optional[int] = Field(default=None, ge=0, le=5000)
-
-
-class IotSyncIn(BaseModel):
-    device_type: str = "scale"
-    weight: Optional[float] = None
-    steps: Optional[int] = None

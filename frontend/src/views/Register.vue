@@ -82,7 +82,7 @@ async function submit() {
         <ul class="brand-points">
           <li><el-icon><FirstAidKit /></el-icon><span>体检指标驱动，不套通用模板</span></li>
           <li><el-icon><Dish /></el-icon><span>菜系偏好、忌口与过敏都会考虑</span></li>
-          <li><el-icon><TrendCharts /></el-icon><span>体重、步数自动同步，少手动记录</span></li>
+          <li><el-icon><TrendCharts /></el-icon><span>手动记录当前与目标体重，进度一目了然</span></li>
         </ul>
 
         <div class="brand-foot">diet-agent · 数据融合课程项目</div>

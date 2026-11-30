@@ -105,7 +105,7 @@ python -m agent.knowledge_base.build_index   # 可选：构建向量索引
 
 `/api/auth/login`、`/api/auth/register`、`/api/user/health-report`（含 `/upload`）、
 `/api/user/preferences`、`/api/plan/generate`、`/api/plan/latest`、
-`/api/chat/analyze`、`/api/chat/exercise-log`、`/api/iot/today`、`/api/iot/sync`。
+`/api/chat/analyze`、`/api/chat/exercise-log`。
 
 ## 报告识别说明
 

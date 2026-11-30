@@ -14,7 +14,6 @@ from .core.database import Base, SessionLocal, engine
 from .core.models import (
     FoodPortion,
     HealthReport,
-    IotState,
     MealPlan,
     NutritionKnowledge,
     TastePreference,
@@ -25,7 +24,7 @@ from .core.responses import fail, ok
 from .core.security import hash_password
 from .knowledge_base.init_data import KNOWLEDGE_DOCS
 from .knowledge_base.portion_data import FOOD_PORTIONS
-from .routers import agent, auth, chat, health, iot, meal_plan, portions, preferences, users
+from .routers import agent, auth, chat, health, meal_plan, portions, preferences, users
 
 
 def _seed_knowledge(db: Session) -> None:
@@ -96,6 +95,7 @@ def _seed_demo(db: Session) -> None:
         age=29,
         height_cm=165,
         weight_kg=62,
+        target_weight_kg=58,
         health_goals=["减脂", "控糖"],
     )
     db.add(user)
@@ -133,13 +133,7 @@ def _seed_demo(db: Session) -> None:
         meal_count=3,
         knee_injury=True,
     )
-    iot_state = IotState(
-        user_id=user.id,
-        weight=62,
-        steps=8500,
-        last_sync_time="2026-11-13 08:00:00",
-    )
-    db.add_all([report, pref, iot_state])
+    db.add_all([report, pref])
     db.commit()
     db.refresh(report)
     db.refresh(pref)
@@ -203,7 +197,6 @@ for router in (
     portions.router,
     agent.router,
     chat.router,
-    iot.router,
 ):
     app.include_router(router)
 

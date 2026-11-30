@@ -3,21 +3,35 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getLatestPlan } from '../api/plan'
-import { getTodayIot, syncDevice } from '../api/iot'
+import { getUserProfile, updateUserProfile } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
 import StatTile from '../components/StatTile.vue'
 import CalorieRing from '../components/CalorieRing.vue'
 import MacroChart from '../components/MacroChart.vue'
-import IotPanel from '../components/IotPanel.vue'
+import WeightPanel from '../components/WeightPanel.vue'
+
+const WEIGHT_KEY = 'diet_weight_goal'
+
+function loadWeight() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WEIGHT_KEY))
+    if (saved && Number.isFinite(saved.current) && Number.isFinite(saved.target)) {
+      return saved
+    }
+  } catch {
+    /* 忽略损坏的本地数据 */
+  }
+  return { current: 62, target: 58 }
+}
 
 const user = useUserStore()
 const router = useRouter()
 
 const loading = ref(true)
-const syncing = ref(false)
+const savingWeight = ref(false)
 const plan = ref(null)
-const iot = ref({ weight: 0, steps: 0, last_sync_time: '' })
+const weight = ref(loadWeight())
 const mealLogs = ref([])
 
 const weekdayIndex = (new Date().getDay() + 6) % 7
@@ -61,6 +75,15 @@ const macros = computed(() => {
   ]
 })
 
+const weightGap = computed(() => Number(weight.value.current) - Number(weight.value.target))
+
+const weightGapNote = computed(() => {
+  if (!Number.isFinite(weightGap.value) || weightGap.value === 0) return '已达到目标体重'
+  return weightGap.value > 0
+    ? `还需减 ${weightGap.value.toFixed(1)} kg`
+    : `还需增 ${Math.abs(weightGap.value).toFixed(1)} kg`
+})
+
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const dateText = computed(() => {
   const d = new Date()
@@ -79,9 +102,17 @@ const greeting = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const [planData, iotData] = await Promise.all([getLatestPlan(), getTodayIot()])
+    const [planData, profile] = await Promise.all([
+      getLatestPlan(),
+      user.userId ? getUserProfile(user.userId) : Promise.resolve(null)
+    ])
     plan.value = planData
-    iot.value = iotData
+    if (profile) {
+      weight.value = {
+        current: profile.weight_kg ?? weight.value.current,
+        target: profile.target_weight_kg ?? weight.value.target
+      }
+    }
     mealLogs.value = getTodayMealLogs()
   } catch (error) {
     ElMessage.error(error.message || '数据加载失败')
@@ -90,21 +121,28 @@ async function load() {
   }
 }
 
-async function handleSync() {
-  if (syncing.value) return
-  syncing.value = true
+async function handleSaveWeight(values) {
+  if (savingWeight.value) return
+  if (!user.userId) {
+    ElMessage.warning('请先登录后再保存体重')
+    return
+  }
+  savingWeight.value = true
   try {
-    await syncDevice({
-      device_type: 'scale',
-      weight: iot.value.weight,
-      steps: iot.value.steps
+    const profile = await updateUserProfile(user.userId, {
+      weight_kg: values.current,
+      target_weight_kg: values.target
     })
-    iot.value = await getTodayIot()
-    ElMessage.success('设备数据已同步')
+    weight.value = {
+      current: profile.weight_kg ?? values.current,
+      target: profile.target_weight_kg ?? values.target
+    }
+    localStorage.setItem(WEIGHT_KEY, JSON.stringify(weight.value))
+    ElMessage.success('体重已更新')
   } catch (error) {
-    ElMessage.error(error.message || '同步失败')
+    ElMessage.error(error.message || '保存失败，请稍后再试')
   } finally {
-    syncing.value = false
+    savingWeight.value = false
   }
 }
 
@@ -145,17 +183,17 @@ onMounted(load)
       <StatTile
         label="当前体重"
         icon="TrendCharts"
-        :value="iot.weight"
+        :value="weight.current"
         unit="kg"
-        note="较上周 −0.8 kg"
-        note-type="good"
+        :note="`目标 ${weight.target} kg`"
       />
       <StatTile
-        label="今日步数"
-        icon="Position"
-        :value="Number(iot.steps || 0).toLocaleString()"
-        unit="步"
-        note="目标 10,000 步"
+        label="目标体重"
+        icon="Aim"
+        :value="weight.target"
+        unit="kg"
+        :note="weightGapNote"
+        :note-type="weightGap === 0 ? 'good' : ''"
       />
     </section>
 
@@ -201,7 +239,12 @@ onMounted(load)
     </section>
 
     <section class="grid-2 bottom-grid">
-      <IotPanel :data="iot" :loading="syncing" @sync="handleSync" />
+      <WeightPanel
+        :current="weight.current"
+        :target="weight.target"
+        :loading="savingWeight"
+        @save="handleSaveWeight"
+      />
 
       <div class="card quick-card">
         <div class="card-head">

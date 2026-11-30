@@ -25,9 +25,10 @@ CREATE TABLE IF NOT EXISTS users (
   email         VARCHAR(120) NULL,
   gender        VARCHAR(10)  NULL,
   age           INT          NULL,
-  height_cm     FLOAT        NULL,
-  weight_kg     FLOAT        NULL,
-  health_goals  JSON         NULL,
+  height_cm        FLOAT        NULL,
+  weight_kg        FLOAT        NULL,
+  target_weight_kg FLOAT        NULL COMMENT '目标体重 kg',
+  health_goals     JSON         NULL,
   created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_users_username (username)
@@ -127,19 +128,6 @@ CREATE TABLE IF NOT EXISTS exercise_logs (
   CONSTRAINT fk_exercise_logs_user FOREIGN KEY (user_id)
     REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_exercise_logs_user (user_id, created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ============================================================
--- IoT 设备状态表
--- ============================================================
-CREATE TABLE IF NOT EXISTS iot_state (
-  id             INT AUTO_INCREMENT PRIMARY KEY,
-  user_id        INT    NOT NULL UNIQUE,
-  weight         FLOAT  DEFAULT 65.5,
-  steps          INT    DEFAULT 8500,
-  last_sync_time VARCHAR(40) NULL,
-  CONSTRAINT fk_iot_state_user FOREIGN KEY (user_id)
-    REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

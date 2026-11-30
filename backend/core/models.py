@@ -27,6 +27,7 @@ class User(Base):
     age = Column(Integer, nullable=True)
     height_cm = Column(Float, nullable=True)
     weight_kg = Column(Float, nullable=True)
+    target_weight_kg = Column(Float, nullable=True)
     health_goals = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -133,16 +134,6 @@ class ExerciseLog(Base):
     duration = Column(String(50), nullable=False)
     calories_burn = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
-
-
-class IotState(Base):
-    __tablename__ = "iot_state"
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), unique=True)
-    weight = Column(Float, default=65.5)
-    steps = Column(Integer, default=8500)
-    last_sync_time = Column(String(40), nullable=True)
 
 
 class FoodPortion(Base):
