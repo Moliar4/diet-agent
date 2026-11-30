@@ -36,7 +36,20 @@ class VectorStore:
         if not CHROMA_AVAILABLE:
             raise RuntimeError("未安装 chromadb，请先 pip install -r requirements-agent.txt")
         if self._collection is None:
-            self._client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
+            # 云端模式：配置了 CHROMA_HOST 时用 HttpClient 连接远程 ChromaDB
+            if settings.CHROMA_HOST:
+                self._client = chromadb.HttpClient(
+                    host=settings.CHROMA_HOST,
+                    port=settings.CHROMA_PORT,
+                )
+                logger.info(
+                    "连接云端 ChromaDB: %s:%s",
+                    settings.CHROMA_HOST,
+                    settings.CHROMA_PORT,
+                )
+            else:
+                # 本地模式：PersistentClient 持久化到磁盘
+                self._client = chromadb.PersistentClient(path=settings.CHROMA_PERSIST_DIR)
             self._collection = self._client.get_or_create_collection(
                 name=settings.CHROMA_COLLECTION_NAME,
                 metadata={"hnsw:space": "cosine"},

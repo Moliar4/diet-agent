@@ -141,7 +141,7 @@ def _normalise_option(raw: Any) -> Optional[Dict[str, Any]]:
     if not items:
         items = estimate_items(name, calories)
 
-    return {
+    option = {
         "dish_name": name,
         "calories": calories,
         "protein": int(round(_number(raw.get("protein")))),
@@ -150,6 +150,20 @@ def _normalise_option(raw: Any) -> Optional[Dict[str, Any]]:
         "tags": [str(tag) for tag in _as_list(raw.get("tags")) if tag],
         "items": items,
     }
+    # 具象化分量描述（大模型可能输出 portion_hint 或 portions 字段）
+    portion_hint = str(raw.get("portion_hint") or "").strip()
+    if not portion_hint:
+        portions = raw.get("portions")
+        if isinstance(portions, list) and portions:
+            hint_parts = []
+            for p in portions:
+                if isinstance(p, dict):
+                    desc = str(p.get("unit_label") or p.get("description") or "").strip()
+                    if desc:
+                        hint_parts.append(desc)
+            portion_hint = "；".join(hint_parts)
+    option["portion_hint"] = portion_hint
+    return option
 
 
 def _normalise_shopping(raw: Any) -> List[Dict[str, Any]]:

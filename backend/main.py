@@ -1,15 +1,18 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from .core import models  # noqa: F401  确保建表时注册所有模型
 from .core.config import settings
 from .core.database import Base, SessionLocal, engine
 from .core.models import (
+    FoodPortion,
     HealthReport,
     IotState,
     MealPlan,
@@ -21,7 +24,8 @@ from .core.plan_generator import generate_plan
 from .core.responses import fail, ok
 from .core.security import hash_password
 from .knowledge_base.init_data import KNOWLEDGE_DOCS
-from .routers import agent, auth, chat, health, iot, meal_plan, preferences, users
+from .knowledge_base.portion_data import FOOD_PORTIONS
+from .routers import agent, auth, chat, health, iot, meal_plan, portions, preferences, users
 
 
 def _seed_knowledge(db: Session) -> None:
@@ -35,6 +39,28 @@ def _seed_knowledge(db: Session) -> None:
                 content=doc["content"],
                 tags=doc["tags"],
                 source="内置营养知识库",
+            )
+        )
+    db.commit()
+
+
+def _seed_food_portions(db: Session) -> None:
+    """初始化具象化分量映射库。"""
+    if db.query(FoodPortion).count():
+        return
+    for item in FOOD_PORTIONS:
+        db.add(
+            FoodPortion(
+                food_name=item["food_name"],
+                visual_unit=item["visual_unit"],
+                unit_label=item["unit_label"],
+                gram_weight=item["gram_weight"],
+                calories=item["calories"],
+                protein=item.get("protein"),
+                carbs=item.get("carbs"),
+                fat=item.get("fat"),
+                category=item["category"],
+                icon=item.get("icon"),
             )
         )
     db.commit()
@@ -57,6 +83,7 @@ def _save_plan(db: Session, user: User, report, pref, title: str) -> None:
 
 def _seed_demo(db: Session) -> None:
     _seed_knowledge(db)
+    _seed_food_portions(db)
 
     if db.query(User).filter(User.username == "demo").first():
         return
@@ -173,6 +200,7 @@ for router in (
     preferences.legacy_router,
     meal_plan.router,
     meal_plan.legacy_router,
+    portions.router,
     agent.router,
     chat.router,
     iot.router,
@@ -180,18 +208,74 @@ for router in (
     app.include_router(router)
 
 
-@app.get("/")
-def root():
-    return ok(
-        {
-            "name": settings.APP_NAME,
-            "version": settings.APP_VERSION,
-            "docs": "/docs",
-            "demo_account": {"username": "demo", "password": "demo123"},
-        }
-    )
-
-
 @app.get("/api/ping")
 def ping():
     return ok({"status": "ok"})
+
+
+# ============================================================
+# 前端页面托管（必须放在所有 API 路由注册之后）
+# ============================================================
+FRONTEND_DIST = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+
+# 归后端处理的前缀：这些路径找不到时保持 404，不回退成页面
+BACKEND_PATH_PREFIXES = ("api/", "docs", "redoc", "openapi.json", "assets/")
+
+
+def _should_serve_frontend() -> bool:
+    """SERVE_FRONTEND：auto（默认）/ true / false。
+
+    auto：存在 frontend/dist（执行过 npm run build）就托管前端页面；
+          否则保持原来的行为，根路径返回 JSON。
+    """
+    mode = settings.SERVE_FRONTEND.strip().lower()
+    if mode == "true":
+        return True
+    if mode == "false":
+        return False
+    return FRONTEND_DIST.is_dir()
+
+
+if _should_serve_frontend():
+    if not FRONTEND_DIST.is_dir():
+        raise RuntimeError(
+            f"SERVE_FRONTEND=true 但目录不存在：{FRONTEND_DIST}。"
+            "请先在 frontend 目录执行 npm run build。"
+        )
+
+    dist_root = FRONTEND_DIST.resolve()
+    index_html = dist_root / "index.html"
+
+    def _find_static_file(relative: str) -> Optional[Path]:
+        """只在 dist 目录内查找真实文件，拒绝目录穿越；找不到返回 None。"""
+        candidate = (FRONTEND_DIST / relative).resolve()
+        if candidate != dist_root and dist_root not in candidate.parents:
+            return None
+        return candidate if candidate.is_file() else None
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_frontend(full_path: str):
+        # 先找真实文件：dist 里的 JS / CSS / 图片原样返回
+        file = _find_static_file(full_path)
+        if file:
+            return FileResponse(file)
+        # 找不到真实文件：接口、文档、带哈希名的静态资源保持 404，
+        # 不能回退成 HTML（否则浏览器会把页面当成 JS 去解析）
+        if full_path.startswith(BACKEND_PATH_PREFIXES):
+            raise HTTPException(status_code=404, detail="请求的资源不存在")
+        # 前端用的是 history 路由：/dashboard、/meal-plans/1 这类子路径
+        # 没有对应的磁盘文件，统一回退到 index.html，由前端路由接管
+        return FileResponse(index_html)
+
+else:
+    # 没有打包过前端（或显式关闭）时，保持根路径返回 JSON
+    @app.get("/")
+    def root():
+        return ok(
+            {
+                "name": settings.APP_NAME,
+                "version": settings.APP_VERSION,
+                "docs": "/docs",
+                "demo_account": {"username": "demo", "password": "demo123"},
+            }
+        )

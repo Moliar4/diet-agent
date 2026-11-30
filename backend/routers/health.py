@@ -1,4 +1,3 @@
-import io
 import re
 import uuid
 from pathlib import Path
@@ -10,6 +9,11 @@ from sqlalchemy.orm import Session
 from ..core.config import settings
 from ..core.database import get_db
 from ..core.models import HealthReport, User
+from ..core.ocr_service import (
+    OcrStatus,
+    get_supported_indicators,
+    recognize_report,
+)
 from ..core.responses import ok
 from ..core.schemas import HealthReportIn, SimpleHealthReportIn
 from ..core.security import get_current_user_id, require_self
@@ -30,12 +34,22 @@ FIELD_LABELS = {
     "cholesterol": "总胆固醇",
 }
 
-PATTERNS = {
-    "blood_glucose": r"(?:空腹血糖|血糖)[^\d]{0,12}(\d{1,2}(?:\.\d+)?)",
-    "systolic_bp": r"收缩压[^\d]{0,12}(\d{2,3})",
-    "diastolic_bp": r"舒张压[^\d]{0,12}(\d{2,3})",
-    "uric_acid": r"尿酸[^\d]{0,12}(\d{2,4}(?:\.\d+)?)",
-    "cholesterol": r"(?:总胆固醇|胆固醇)[^\d]{0,12}(\d{1,2}(?:\.\d+)?)",
+# OCR 提取的完整指标中文名映射
+INDICATOR_LABELS = {
+    "fasting_glucose": "空腹血糖",
+    "postprandial_glucose": "餐后血糖",
+    "total_cholesterol": "总胆固醇",
+    "triglycerides": "甘油三酯",
+    "hdl_cholesterol": "HDL胆固醇",
+    "ldl_cholesterol": "LDL胆固醇",
+    "systolic_bp": "收缩压",
+    "diastolic_bp": "舒张压",
+    "uric_acid": "尿酸",
+    "creatinine": "肌酐",
+    "bun": "尿素氮",
+    "alt": "谷丙转氨酶",
+    "ast": "谷草转氨酶",
+    "hemoglobin": "血红蛋白",
 }
 
 DEMO_EXTRACTED = {
@@ -75,30 +89,26 @@ def _simple_from_report(report: Optional[HealthReport]) -> dict:
     }
 
 
-def _extract_pdf_text(content: bytes) -> str:
-    try:
-        from pypdf import PdfReader
-    except ImportError:
-        return ""
-    try:
-        reader = PdfReader(io.BytesIO(content))
-        return "\n".join((page.extract_text() or "") for page in reader.pages)
-    except Exception:
-        return ""
+def _map_extracted_to_report(extracted: dict) -> dict:
+    """把 OCR 提取的字段映射到 HealthReport ORM 字段。"""
+    return extracted  # OCR 服务已直接使用 ORM 字段名
 
 
-def _parse_fields(text: str) -> dict:
-    extracted = {}
-    for field, pattern in PATTERNS.items():
-        match = re.search(pattern, text)
-        if not match:
-            continue
-        raw = match.group(1)
-        value = float(raw)
-        if field in ("systolic_bp", "diastolic_bp"):
-            value = int(value)
-        extracted[field] = value
-    return extracted
+@router.get("/supported-indicators")
+def supported_indicators():
+    """返回 OCR 支持识别的检验指标列表，供前端展示输入规范引导。
+
+    注意：此路由必须定义在 /{user_id} 动态路由之前，否则会被 {user_id} 匹配拦截。
+    """
+    return ok(
+        {
+            "indicators": get_supported_indicators(),
+            "supported_types": ["生化检验单", "血常规检验单"],
+            "unsupported_types": ["CT影像", "核磁共振", "X光片", "超声影像"],
+            "hint": "支持生化/血常规检验单，请勿上传 CT/核磁影像",
+        },
+        "支持的检验指标列表",
+    )
 
 
 @router.post("/{user_id}")
@@ -197,6 +207,13 @@ async def upload_report(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id),
 ):
+    """上传体检报告图片/PDF，使用 OCR 识别结构化指标。
+
+    防呆设计：
+    - 文件类型检查：仅支持 JPG/PNG/PDF
+    - 图片内容检测：CT/核磁等影像类直接拒绝
+    - 指标匹配检测：未匹配到常规检验指标时返回明确提示
+    """
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
         raise HTTPException(status_code=400, detail=ALLOWED_EXT_TEXT)
@@ -214,39 +231,124 @@ async def upload_report(
     (UPLOAD_DIR / saved_name).write_bytes(content)
 
     is_pdf = suffix == ".pdf"
-    text = _extract_pdf_text(content) if is_pdf else ""
-    extracted = _parse_fields(text) if text else {}
 
-    if extracted:
+    # ---- 调用 OCR 识别服务 ----
+    result = await recognize_report(content, file.filename or "", suffix)
+
+    # ---- 根据识别结果组装响应 ----
+    if result.status == OcrStatus.SUCCESS:
+        extracted = result.extracted or {}
+        recognized_fields = [
+            INDICATOR_LABELS.get(field, field)
+            for field in extracted
+            if field in INDICATOR_LABELS
+        ]
         summary = (
-            f"已从 PDF 中识别 {len(extracted)} 项指标，请核对后保存"
-            if is_pdf
-            else f"已从图片中识别 {len(extracted)} 项指标，请核对后保存"
+            f"已从{'PDF' if is_pdf else '图片'}中识别 {len(extracted)} 项指标"
+            f"（引擎：{result.engine}，置信度：{result.confidence:.0%}），"
+            "请核对后保存"
         )
-    else:
+        return ok(
+            {
+                "report_id": 0,
+                "file_name": file.filename,
+                "file_type": "pdf" if is_pdf else "image",
+                "ocr_status": result.status.value,
+                "extracted": extracted,
+                "recognized_fields": recognized_fields,
+                "confidence": round(result.confidence, 3),
+                "engine": result.engine,
+                "summary": summary,
+            },
+            "报告识别完成",
+        )
+
+    # ---- 兜底：识别失败的各种情况 ----
+    # 对于影像类和低置信度，返回 422 让前端直接展示错误提示
+    if result.status in (OcrStatus.IMAGING_DETECTED, OcrStatus.LOW_CONFIDENCE):
+        return ok(
+            {
+                "report_id": 0,
+                "file_name": file.filename,
+                "file_type": "pdf" if is_pdf else "image",
+                "ocr_status": result.status.value,
+                "extracted": {},
+                "recognized_fields": [],
+                "confidence": round(result.confidence, 3),
+                "engine": result.engine,
+                "summary": result.error_message,
+                "error_type": result.status.value,
+                "user_hint": (
+                    "支持生化/血常规检验单，请勿上传 CT/核磁影像。"
+                    "请上传含有血糖、胆固醇、尿酸等数值的检验单。"
+                ),
+            },
+            "报告识别完成",
+        )
+
+    # ---- 兜底：未匹配到指标，回填最近报告或示例 ----
+    if result.status == OcrStatus.NO_INDICATORS:
         latest = _latest_report(db, current_user_id)
-        extracted = _simple_from_report(latest)
-        extracted = {key: value for key, value in extracted.items() if value is not None}
-        if not extracted:
-            extracted = dict(DEMO_EXTRACTED)
-        summary = (
-            "文件中的文字未直接识别，已回填最近一次报告数值，请核对后保存"
-            if latest
-            else "当前环境未启用 OCR，已填入示例数值，请核对后保存"
+        fallback_extracted = _simple_from_report(latest)
+        fallback_extracted = {
+            key: value
+            for key, value in fallback_extracted.items()
+            if value is not None
+        }
+        if not fallback_extracted:
+            fallback_extracted = dict(DEMO_EXTRACTED)
+        recognized_fields = [
+            FIELD_LABELS.get(field, field)
+            for field in fallback_extracted
+            if field in FIELD_LABELS
+        ]
+        return ok(
+            {
+                "report_id": 0,
+                "file_name": file.filename,
+                "file_type": "pdf" if is_pdf else "image",
+                "ocr_status": result.status.value,
+                "extracted": fallback_extracted,
+                "recognized_fields": recognized_fields,
+                "confidence": round(result.confidence, 3),
+                "engine": result.engine,
+                "summary": result.error_message,
+                "error_type": result.status.value,
+                "user_hint": (
+                    "可手动录入关键指标，或重新拍摄清晰的检验单照片。"
+                    "支持的指标：血糖、总胆固醇、甘油三酯、尿酸、血压等。"
+                ),
+            },
+            "报告识别完成",
         )
 
-    recognized_fields = [
-        FIELD_LABELS[field] for field in extracted if field in FIELD_LABELS
-    ]
-
+    # ---- OCR 引擎完全不可用 ----
+    latest = _latest_report(db, current_user_id)
+    fallback_extracted = _simple_from_report(latest)
+    fallback_extracted = {
+        key: value
+        for key, value in fallback_extracted.items()
+        if value is not None
+    }
+    if not fallback_extracted:
+        fallback_extracted = dict(DEMO_EXTRACTED)
     return ok(
         {
             "report_id": 0,
             "file_name": file.filename,
             "file_type": "pdf" if is_pdf else "image",
-            "extracted": extracted,
-            "recognized_fields": recognized_fields,
-            "summary": summary,
+            "ocr_status": result.status.value,
+            "extracted": fallback_extracted,
+            "recognized_fields": [
+                FIELD_LABELS.get(field, field)
+                for field in fallback_extracted
+                if field in FIELD_LABELS
+            ],
+            "confidence": 0.0,
+            "engine": "none",
+            "summary": result.error_message,
+            "error_type": result.status.value,
+            "user_hint": "当前环境未启用 OCR，请手动录入指标，或联系管理员安装 paddleocr。",
         },
         "报告识别完成",
     )

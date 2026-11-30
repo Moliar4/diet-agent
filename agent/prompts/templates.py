@@ -78,6 +78,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 44,
               "fat": 9,
               "tags": ["低GI"],
+              "portion_hint": "一拳头大小的燕麦粥；一杯牛奶；一个鸡蛋；一捧蓝莓",
               "items": [
                 {"name": "燕麦片", "grams": 35, "calories": 132},
                 {"name": "牛奶", "grams": 220, "calories": 119},
@@ -92,6 +93,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 45,
               "fat": 8,
               "tags": ["低GI"],
+              "portion_hint": "一片掌心大小的全麦面包；一个鸡蛋；一杯无糖豆浆",
               "items": [
                 {"name": "全麦面包", "grams": 80, "calories": 197},
                 {"name": "鸡蛋", "grams": 50, "calories": 72},
@@ -106,6 +108,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 38,
               "fat": 9,
               "tags": ["低盐"],
+              "portion_hint": "一拳头大小的粥；一个鸡蛋；一捧菠菜",
               "items": [
                 {"name": "小米粥", "grams": 300, "calories": 138},
                 {"name": "鸡蛋", "grams": 50, "calories": 72},
@@ -124,6 +127,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 58,
               "fat": 15,
               "tags": ["低盐"],
+              "portion_hint": "一个掌心大小的鸡腿肉；一拳头大小的糙米饭；一捧西兰花",
               "items": [
                 {"name": "鸡腿", "grams": 180, "calories": 270},
                 {"name": "糙米饭", "grams": 150, "calories": 174},
@@ -137,6 +141,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 52,
               "fat": 16,
               "tags": ["低盐"],
+              "portion_hint": "一块掌心大小的豆腐；一捧菌菇；一拳头大小的杂粮饭",
               "items": [
                 {"name": "香菇", "grams": 100, "calories": 28},
                 {"name": "豆腐", "grams": 150, "calories": 114},
@@ -150,6 +155,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 62,
               "fat": 16,
               "tags": [],
+              "portion_hint": "一个掌心大小的牛腩；一拳头大小的番茄；一拳头大小的藜麦饭",
               "items": [
                 {"name": "番茄", "grams": 150, "calories": 27},
                 {"name": "牛腩", "grams": 100, "calories": 283},
@@ -168,6 +174,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 30,
               "fat": 14,
               "tags": ["低盐"],
+              "portion_hint": "一块掌心大小的豆腐；一捧菌菇；一捧绿叶蔬菜",
               "items": [
                 {"name": "豆腐", "grams": 250, "calories": 190},
                 {"name": "菌菇", "grams": 100, "calories": 28},
@@ -182,6 +189,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 22,
               "fat": 18,
               "tags": ["低盐"],
+              "portion_hint": "一个掌心大小的鸡胸肉；一捧时令蔬菜",
               "items": [
                 {"name": "鸡胸肉", "grams": 150, "calories": 248},
                 {"name": "时令蔬菜", "grams": 150, "calories": 38},
@@ -195,6 +203,7 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
               "carbs": 46,
               "fat": 11,
               "tags": ["低盐"],
+              "portion_hint": "一个鸡蛋；一拳头大小的杂粮饭；一捧青菜",
               "items": [
                 {"name": "鸡蛋", "grams": 80, "calories": 114},
                 {"name": "杂粮饭", "grams": 70, "calories": 245},
@@ -209,11 +218,11 @@ MEAL_PLAN_OUTPUT_SCHEMA = """{
   "shopping_list": [
     {
       "category": "蛋白质",
-      "items": [{"name": "鸡胸肉", "amount": "700g"}]
+      "items": [{"name": "鸡胸肉", "amount": "约7个掌心大小（700g）"}]
     },
     {
       "category": "蔬菜",
-      "items": [{"name": "西兰花", "amount": "500g"}]
+      "items": [{"name": "西兰花", "amount": "约5捧（500g）"}]
     }
   ]
 }"""
@@ -231,14 +240,19 @@ MEAL_PLAN_PROMPT = """请为下面的用户生成一份 7 天的一日三餐食�
 {context}
 
 强制要求：
-1. 必须正好 7 天，按“周一”到“周日”排列；
+1. 必须正好 7 天，按"周一"到"周日"排列；
 2. 每天早餐、午餐、晚餐各 1 组，每组给 3 个可替换选项；
 3. 每餐 3 个选项都要符合用户忌口、过敏和异常指标（例如高尿酸避开高嘌呤海鲜与浓汤，高血压优先低盐）；
-4. 每个选项必须包含 dish_name、calories、protein、carbs、fat、tags、items 七个字段，数值为 1 人份估算；items 为 2–4 个主要食材，每项包含 name、grams、calories，且各项 calories 之和必须等于该选项的 calories（调料不计入）；
-5. 结合用户口味偏好选择菜系，但以健康为前提；
-6. 根据用户的身高、体重、年龄、性别和健康目标估算 nutrition_goals；
-7. 生成按类别整理的 shopping_list，食材用量按 7 天估算；
-8. 只输出一个 JSON 对象，不要输出 Markdown 代码块、解释或前后缀文字。
+4. 每个选项必须包含 dish_name、calories、protein、carbs、fat、tags、items、portion_hint 八个字段，数值为 1 人份估算；items 为 2–4 个主要食材，每项包含 name、grams、calories，且各项 calories 之和必须等于该选项的 calories（调料不计入）；
+5. portion_hint 字段必须使用具象化视觉量词描述每种食材的份量，不要写克数，例如：
+   - 主食用"一拳头大小"（米饭、粥、面条）
+   - 肉类用"一个掌心大小"（鸡胸肉、牛肉、鱼肉）
+   - 蔬菜用"一捧"（西兰花、菠菜、青菜）
+   - 鸡蛋用"一个"，牛奶/豆浆用"一杯"，面包用"一片掌心大小"，坚果用"一小把"；
+6. 结合用户口味偏好选择菜系，但以健康为前提；
+7. 根据用户的身高、体重、年龄、性别和健康目标估算 nutrition_goals；
+8. 生成按类别整理的 shopping_list，食材用量按 7 天估算，amount 字段也用具象化描述（如"约7个掌心大小（700g）"）；
+9. 只输出一个 JSON 对象，不要输出 Markdown 代码块、解释或前后缀文字。
 
 JSON 结构必须与下面的示例完全一致（字段名、层级、类型都不能变）：
 {schema}"""
