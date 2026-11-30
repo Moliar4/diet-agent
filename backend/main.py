@@ -28,9 +28,16 @@ from .routers import agent, auth, chat, health, meal_plan, portions, preferences
 
 
 def _seed_knowledge(db: Session) -> None:
-    if db.query(NutritionKnowledge).count():
-        return
+    """按标题幂等写入知识库。
+
+    新增的知识条目（分量/营养表/运动/菜系/疾病宜忌）能补进已有数据库，
+    不需要删表重灌。
+    """
+    existing = {title for (title,) in db.query(NutritionKnowledge.title).all()}
+    added = 0
     for doc in KNOWLEDGE_DOCS:
+        if doc["title"] in existing:
+            continue
         db.add(
             NutritionKnowledge(
                 category=doc["category"],
@@ -40,7 +47,9 @@ def _seed_knowledge(db: Session) -> None:
                 source="内置营养知识库",
             )
         )
-    db.commit()
+        added += 1
+    if added:
+        db.commit()
 
 
 def _seed_food_portions(db: Session) -> None:

@@ -6,6 +6,8 @@
 数据来源参考：《中国居民膳食指南（2022）》常用食物重量折算表 + 通用营养密度估算。
 """
 
+from typing import Any, Dict, List, Optional
+
 FOOD_PORTIONS = [
     # ---- 主食类 ----
     {
@@ -270,8 +272,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "西兰花",
-        "visual_unit": "捧",
-        "unit_label": "一捧西兰花",
+        "visual_unit": "拳头",
+        "unit_label": "一拳头大小的西兰花",
         "gram_weight": 100,
         "calories": 34,
         "protein": 4.1,
@@ -294,8 +296,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "菌菇",
-        "visual_unit": "捧",
-        "unit_label": "一捧菌菇",
+        "visual_unit": "把",
+        "unit_label": "一小把菌菇",
         "gram_weight": 100,
         "calories": 30,
         "protein": 3.0,
@@ -486,8 +488,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "木耳",
-        "visual_unit": "捧",
-        "unit_label": "一捧木耳",
+        "visual_unit": "把",
+        "unit_label": "一小把木耳",
         "gram_weight": 30,
         "calories": 8,
         "category": "蔬菜",
@@ -495,17 +497,17 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "冬瓜",
-        "visual_unit": "捧",
-        "unit_label": "一捧冬瓜",
-        "gram_weight": 200,
-        "calories": 24,
+        "visual_unit": "块",
+        "unit_label": "一块冬瓜（巴掌大小的块）",
+        "gram_weight": 100,
+        "calories": 12,
         "category": "蔬菜",
         "icon": "vegetable",
     },
     {
         "food_name": "芦笋",
-        "visual_unit": "捧",
-        "unit_label": "一捧芦笋",
+        "visual_unit": "把",
+        "unit_label": "一小把芦笋",
         "gram_weight": 100,
         "calories": 20,
         "category": "蔬菜",
@@ -525,14 +527,17 @@ FOOD_PORTIONS = [
 
 # 视觉单位说明（给前端展示用）
 VISUAL_UNITS = {
-    "拳头": "握拳的大小，适合估算米饭、水果等",
-    "掌心": "手掌（不含手指）的大小和厚度，适合估算肉类",
-    "捧": "双手合拢捧起的量，适合估算蔬菜",
-    "个": "单个食物，如鸡蛋、玉米",
-    "杯": "一杯的量（约 250ml），适合牛奶、豆浆",
-    "片": "一片的量，如面包",
-    "根": "一根的量，如香蕉、玉米",
-    "把": "单手抓一把的量，适合坚果",
+    "拳头": "握拳的大小，适合估算米饭、水果、薯类、大个蔬菜（番茄、西兰花）",
+    "掌心": "手掌（不含手指）的大小和厚度，适合估算肉、鱼、虾、豆腐",
+    "捧": "双手合拢捧起的量，只用于叶菜（菠菜、青菜、生菜、油麦菜）",
+    "把": "单手抓一把的量，适合菌菇、木耳、芦笋、坚果、干燕麦",
+    "块": "切成一块的量，适合冬瓜、南瓜、萝卜这类块状蔬菜",
+    "个": "单个食物，如鸡蛋、包子",
+    "杯": "一杯约 250 ml，适合牛奶、豆浆",
+    "片": "一片的量，如面包、吐司",
+    "根": "一根的量，如玉米、香蕉、黄瓜",
+    "碗": "一小碗约 250–300 ml，适合粥、汤",
+    "勺": "一汤匙约 10 g，适合食用油、酱料",
 }
 
 
@@ -572,12 +577,17 @@ ALIASES = {
 }
 
 # 库里没有的食物，按菜名关键词猜一个视觉单位（宁可给粗略类比，也不回退成克数）
+# 库里没有的食物，按菜名关键词猜一个视觉单位（宁可给粗略类比，也不回退成克数）。
+# 顺序即优先级：具体词在前，单字泛词在后，否则「西瓜」会被「瓜」抢走。
 _UNIT_HINTS = [
-    (("饭", "面", "粉", "粥", "薯", "玉米", "包", "馒头", "饼", "吐司", "麦片"), "拳头", 150),
-    (("鱼", "虾", "蟹", "肉", "鸡", "鸭", "牛", "羊", "蛋", "豆腐", "排", "丸"), "掌心", 100),
-    (("菜", "瓜", "菇", "菌", "笋", "豆芽", "海带", "木耳"), "捧", 100),
-    (("奶", "浆", "汤", "汁", "羹"), "杯", 250),
+    (("饭", "面", "粉", "粥", "薯", "玉米", "包", "馒头", "饼", "吐司", "麦片", "土豆"), "拳头", 150),
     (("果", "莓", "蕉", "橙", "梨", "桃", "葡萄", "西瓜"), "拳头", 150),
+    (("黄瓜", "胡萝卜", "茄子", "丝瓜", "西葫芦"), "根", 150),
+    (("瓜",), "块", 100),
+    (("菇", "菌", "木耳", "笋", "豆角", "韭菜"), "把", 100),
+    (("鱼", "虾", "蟹", "肉", "鸡", "鸭", "牛", "羊", "蛋", "豆腐", "排", "丸"), "掌心", 100),
+    (("菜", "豆芽", "海带"), "捧", 100),
+    (("奶", "浆", "汤", "汁", "羹"), "杯", 250),
     (("坚果", "花生", "核桃", "杏仁", "瓜子"), "把", 15),
 ]
 
@@ -632,6 +642,18 @@ def _format_amount(ratio: float) -> str:
     return f"{min(3.0, max(0.5, round(ratio * 2) / 2)):g}"
 
 
+_CN_COUNT = {"0.5": "半", "1": "一", "1.5": "一", "2": "两", "2.5": "两", "3": "三"}
+
+
+def _count_phrase(amount: str, unit: str) -> str:
+    """计数类单位的自然说法：0.5 → 半块，1.5 → 一块半，2 → 两把，3 → 三把。"""
+    if amount == "0.5":
+        return f"半{unit}"
+    if amount.endswith(".5"):
+        return f"{_CN_COUNT.get(amount[:-2], amount[:-2])}{unit}半"
+    return f"{_CN_COUNT.get(amount, amount)}{unit}"
+
+
 def portion_label(food_name: str, grams=None, calories=None) -> str:
     """把「食材名 + 克重/热量」转成具象化描述。
 
@@ -671,7 +693,7 @@ def portion_label(food_name: str, grams=None, calories=None) -> str:
         amount = _format_amount(ratio)
         if unit in _SIZED_UNITS:
             return f"约 {amount} {unit}大小的{display}"
-        return f"约 {amount} {unit}{display}"
+        return f"约{_count_phrase(amount, unit)}{display}"
 
     unit, default_weight = _guess_unit(name)
     if not unit:
@@ -679,7 +701,7 @@ def portion_label(food_name: str, grams=None, calories=None) -> str:
     amount = _format_amount(grams_value / default_weight) if grams_value > 0 and default_weight else "1"
     if unit in _SIZED_UNITS:
         return f"约 {amount} {unit}大小的{name}"
-    return f"约 {amount} {unit}{name}"
+    return f"约{_count_phrase(amount, unit)}{name}"
 
 
 def portion_hint_from_items(items) -> str:
@@ -703,3 +725,47 @@ def portion_hint_from_items(items) -> str:
             seen.add(label)
             parts.append(label)
     return "；".join(parts)
+
+
+def portion_docs() -> List[Dict[str, Any]]:
+    """把具象化映射表转成 RAG 知识条目（按类别分条 + 一条视觉单位说明）。"""
+    docs: List[Dict[str, Any]] = []
+    for category in ("主食", "蛋白质", "蔬菜", "水果", "其他"):
+        entries = [item for item in FOOD_PORTIONS if item["category"] == category]
+        if not entries:
+            continue
+        lines = [
+            f"{item['unit_label']} ≈ {item['gram_weight']}g ≈ {item['calories']} kcal"
+            for item in entries
+        ]
+        docs.append(
+            {
+                "category": "具象化分量",
+                "title": f"具象化分量 · {category}类（每 100g 换算）",
+                "content": (
+                    f"用身体部位估算 1 人份{category}（熟重、可食部）："
+                    + "；".join(lines)
+                    + "。没有电子秤时按视觉单位描述即可，误差 10%–20% 属正常。"
+                ),
+                "tags": ["分量", "份量", "多少克", "一拳头", "一掌", "视觉单位", category]
+                + [item["food_name"] for item in entries],
+            }
+        )
+    docs.append(
+        {
+            "category": "具象化分量",
+            "title": "视觉单位怎么估（拳头/掌心/捧/把/块）",
+            "content": (
+                "一拳头：握拳的球体大小，约等于一小碗熟米饭或一个中等苹果（150–200g），"
+                "也用于番茄、西兰花这类圆整的蔬菜；"
+                "一掌心：手掌（不含手指）的面积与厚度，约 100g 瘦肉/鱼/豆腐；"
+                "一捧：双手合拢捧起的量，只用于叶菜（菠菜、青菜、生菜），约 100g；"
+                "一把：单手抓一把，约 100g 菌菇/芦笋、15g 坚果、40g 干燕麦；"
+                "一块：切成一块，约 100g 冬瓜/南瓜；"
+                "一杯：约 250ml，牛奶豆浆；一汤匙：约 10g 油。"
+                "手掌大小因人而异，用自己的手估自己的饭量，误差反而比「电子秤+外食」更小。"
+            ),
+            "tags": ["一拳头", "一掌", "一捧", "一把", "一块", "一杯", "视觉单位", "怎么估", "份量"],
+        }
+    )
+    return docs

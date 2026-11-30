@@ -5,12 +5,16 @@ export const UNIT_META = {
   fist: { char: '拳', name: '拳头', short: '拳' },
   palm: { char: '掌', name: '掌心', short: '掌' },
   handful: { char: '捧', name: '捧', short: '捧' },
+  bunch: { char: '把', name: '把', short: '把' },
+  chunk: { char: '块', name: '块', short: '块' },
+  root: { char: '根', name: '根', short: '根' },
   bowl: { char: '碗', name: '碗', short: '碗' },
   cup: { char: '杯', name: '杯', short: '杯' },
   spoon: { char: '勺', name: '勺', short: '勺' }
 }
 
 // 关键词按长度从长到短匹配，避免“糙米饭”命中“米饭”后单位错乱。
+// 量词规则：捧只给叶菜；菌菇/芦笋/木耳用把；冬瓜南瓜这类块状用块；黄瓜胡萝卜用根。
 const RULES = [
   { unit: 'cup', grams: 250, words: ['牛奶', '豆浆', '酸奶', '果汁'] },
   { unit: 'bowl', grams: 300, words: ['小米粥', '山药粥', '粥', '汤'] },
@@ -23,6 +27,7 @@ const RULES = [
       '燕麦', '紫薯', '玉米', '土豆', '山药', '馒头', '苹果', '香蕉', '水果'
     ]
   },
+  { unit: 'fist', grams: 100, words: ['西兰花', '花菜', '菜花'] },
   {
     unit: 'palm',
     grams: 100,
@@ -31,13 +36,14 @@ const RULES = [
       '三文鱼', '鲈鱼', '鱼', '虾', '豆腐', '肉丸', '丸子', '鸡蛋', '蛋'
     ]
   },
+  { unit: 'chunk', grams: 100, words: ['冬瓜', '南瓜', '萝卜', '芋头'] },
+  { unit: 'bunch', grams: 100, words: ['菌菇', '香菇', '蘑菇', '木耳', '芦笋', '豆角', '韭菜'] },
+  { unit: 'root', grams: 150, words: ['黄瓜', '胡萝卜', '茄子', '丝瓜', '西葫芦'] },
   {
     unit: 'handful',
     grams: 100,
-    words: [
-      '蔬菜', '时蔬', '青菜', '菠菜', '西兰花', '芦笋', '油麦菜', '生菜',
-      '菌菇', '香菇', '木耳', '番茄', '冬瓜', '黄瓜', '胡萝卜'
-    ]
+    // 只给叶菜：双手合捧只适合能「捧起来」的东西
+    words: ['绿叶菜', '蔬菜', '时蔬', '青菜', '菠菜', '油麦菜', '生菜', '空心菜', '娃娃菜']
   }
 ]
 

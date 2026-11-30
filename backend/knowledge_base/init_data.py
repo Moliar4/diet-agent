@@ -1,10 +1,27 @@
-"""小型营养知识库。
+"""营养知识库（RAG 语料总入口）。
 
 10.pdf 使用 ChromaDB + Embedding 做向量检索。为了在没有 API Key 的环境也能运行，
 这里保留同一份知识内容，由 rag_engine 做关键词检索；配置 LLM 后可无缝切回大模型。
+
+结构：
+- ``BASE_DOCS``      ：慢病饮食原则、烹调技巧等 10 条人工撰写的经验条目
+- ``portion_data``   ：具象化分量映射（一拳头米饭 ≈ 150g）
+- ``food_nutrition`` ：食材营养表 + 常见家常菜/外卖热量区间
+- ``exercise_data``  ：运动 MET 当量表 + 关节影响标签
+- ``cuisine_recipes``：八大菜系低脂做法
+- ``disease_diet``   ：慢病饮食宜忌（防大模型瞎编）
+
+各模块的 ``*_docs()`` 会把结构化数据压成 RAG 条目，这里只负责合并；
+知识表种子、关键词检索、ChromaDB 索引三处都读 ``KNOWLEDGE_DOCS``，因此自动同步。
 """
 
-KNOWLEDGE_DOCS = [
+from .cuisine_recipes import cuisine_docs
+from .disease_diet import disease_docs
+from .exercise_data import exercise_docs
+from .food_nutrition import food_docs
+from .portion_data import portion_docs
+
+BASE_DOCS = [
     {
         "category": "血糖管理",
         "title": "低 GI 饮食原则",
@@ -80,3 +97,13 @@ KNOWLEDGE_DOCS = [
         "tags": ["体检", "血糖", "血压", "尿酸", "胆固醇", "参考范围"],
     },
 ]
+
+# 结构化数据模块统一在这里合并，新增知识只需要在对应模块里加数据
+KNOWLEDGE_DOCS = (
+    BASE_DOCS
+    + portion_docs()
+    + food_docs()
+    + exercise_docs()
+    + cuisine_docs()
+    + disease_docs()
+)

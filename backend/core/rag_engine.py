@@ -64,14 +64,18 @@ def detect_issues(report: Any) -> list[str]:
 
 
 def retrieve(query: str, top_k: int = 5) -> list[dict]:
-    """关键词检索，替代没有 Embedding Key 时的向量检索。"""
+    """关键词检索，替代没有 Embedding Key 时的向量检索。
+
+    打分按命中标签的**长度**加权：「膝盖不好」命中 4 字标签，比命中「运动」这种
+    2 字泛标签更具体，排序更准；同分时保持知识库原有顺序（人工排的优先级）。
+    """
     scored = []
-    for doc in KNOWLEDGE_DOCS:
-        score = sum(1 for tag in doc["tags"] if tag in query)
+    for index, doc in enumerate(KNOWLEDGE_DOCS):
+        score = sum(len(tag) for tag in doc["tags"] if tag in query)
         if score:
-            scored.append((score, doc))
-    scored.sort(key=lambda item: item[0], reverse=True)
-    docs = [doc for _, doc in scored[:top_k]]
+            scored.append((score, -index, doc))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    docs = [doc for _, _, doc in scored[:top_k]]
     return docs or KNOWLEDGE_DOCS[:top_k]
 
 
