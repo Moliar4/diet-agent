@@ -105,7 +105,9 @@ services:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embedding-3}
       VISION_MODEL: ${VISION_MODEL:-glm-4v-flash}
       # 天气 API（和风天气，多源异构采集 · 外部 API 源）；留空时 /api/weather 接口优雅降级
+      # 新版和风账号须填控制台分配的专属 API Host（如 https://abc123.re.qweather.com）
       WEATHER_API_KEY: ${WEATHER_API_KEY:-}
+      WEATHER_BASE_URL: ${WEATHER_BASE_URL:-https://devapi.qweather.com}
       WEATHER_LOCATION: ${WEATHER_LOCATION:-116.41,39.92}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-prod}
       CORS_ORIGINS: '["http://113.44.128.140:8000","http://localhost:8000"]'
