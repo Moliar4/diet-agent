@@ -4,15 +4,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Lock, Message, User } from '@element-plus/icons-vue'
 import { register } from '../api/auth'
-
-// 注册时选择所在城市：后端用它调用天气 API，运动建议按用户城市给出
-const CITY_OPTIONS = [
-  '北京', '上海', '广州', '深圳', '杭州', '成都', '重庆', '武汉', '西安',
-  '南京', '苏州', '天津', '长沙', '郑州', '青岛', '济南', '沈阳', '大连',
-  '哈尔滨', '长春', '石家庄', '太原', '合肥', '南昌', '福州', '厦门',
-  '昆明', '贵阳', '南宁', '海口', '兰州', '西宁', '银川', '乌鲁木齐',
-  '呼和浩特', '拉萨', '宁波', '温州', '无锡', '佛山', '东莞', '珠海'
-]
+import { CITY_OPTIONS } from '../constants/cities'
 
 const router = useRouter()
 const formRef = ref(null)
