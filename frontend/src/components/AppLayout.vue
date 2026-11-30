@@ -9,14 +9,20 @@ const route = useRoute()
 const router = useRouter()
 const user = useUserStore()
 
+// 每项用匹配规则决定高亮：详情页只高亮「食谱详情」，不连带「智能食谱」一起亮
 const navItems = [
-  { path: '/dashboard', label: '今日概览', icon: 'Odometer' },
-  { path: '/meal-plans', label: '智能食谱', icon: 'Calendar' },
-  { path: '/consult', label: 'AI 营养师', icon: 'MagicStick' },
-  { path: '/review', label: '每日复盘', icon: 'DataLine' },
-  { path: '/health', label: '体征库', icon: 'FirstAidKit' },
-  { path: '/preferences', label: '口味偏好', icon: 'Dish' }
+  { path: '/dashboard', label: '今日概览', icon: 'Odometer', match: ['dashboard'] },
+  { path: '/meal-plans', label: '智能食谱', icon: 'Calendar', match: ['meal-plans'] },
+  { path: '/meal-plan-latest', label: '食谱详情', icon: 'Reading', match: ['meal-plan-latest', 'meal-plan-detail'] },
+  { path: '/consult', label: 'AI 营养师', icon: 'MagicStick', match: ['consult'] },
+  { path: '/review', label: '每日复盘', icon: 'DataLine', match: ['review'] },
+  { path: '/health', label: '体征库', icon: 'FirstAidKit', match: ['health'] },
+  { path: '/preferences', label: '口味偏好', icon: 'Dish', match: ['preferences'] }
 ]
+
+function isNavActive(item) {
+  return item.match.includes(route.name)
+}
 
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const todayText = computed(() => {
@@ -57,7 +63,7 @@ async function handleLogout() {
           :key="item.path"
           :to="item.path"
           class="nav-item"
-          active-class="active"
+          :class="{ active: isNavActive(item) }"
         >
           <el-icon><component :is="item.icon" /></el-icon>
           <span class="nav-label">{{ item.label }}</span>

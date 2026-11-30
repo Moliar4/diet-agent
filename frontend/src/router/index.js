@@ -41,6 +41,13 @@ const routes = [
         meta: { title: '食谱详情', subtitle: '每餐 3 个推荐，按当天口味自由换' }
       },
       {
+        // 侧栏「食谱详情」入口：自动跳到上次看的 / 最新一份食谱
+        path: 'meal-plan-latest',
+        name: 'meal-plan-latest',
+        component: () => import('../views/MealPlanLatest.vue'),
+        meta: { title: '食谱详情', subtitle: '每餐 3 个推荐，按当天口味自由换' }
+      },
+      {
         path: 'consult',
         name: 'consult',
         component: () => import('../views/Consult.vue'),
