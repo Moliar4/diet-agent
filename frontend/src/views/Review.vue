@@ -7,7 +7,9 @@ import { getUserProfile } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayExerciseLogs, getTodayMealLogs } from '../utils/dailyLog'
 import { exerciseEmoji } from '../utils/emoji'
+import { RICE_BOWL_GRAMS, RICE_BOWL_KCAL } from '../utils/portionUnits'
 import StatTile from '../components/StatTile.vue'
+import riceBowlIcon from '../assets/rice-bowl.png'
 
 const router = useRouter()
 const user = useUserStore()
@@ -66,6 +68,26 @@ const totalBurn = computed(() => workoutBurn.value)
 const available = computed(() => target.value + totalBurn.value)
 const balance = computed(() => available.value - consumed.value)
 const isDeficit = computed(() => balance.value >= 0)
+
+// 把结余/盈余折算成「几份米饭」，给数字一个可感知的参照。
+// 一份按 174 kcal 计，数量取整数；不足半份时显示「<1」。
+const riceServings = computed(() =>
+  Math.round(Math.abs(balance.value) / RICE_BOWL_KCAL)
+)
+
+const riceServingsText = computed(() => {
+  if (riceServings.value > 0) return String(riceServings.value)
+  return Math.abs(balance.value) > 0 ? '<1' : '0'
+})
+
+const riceIconTitle = computed(() =>
+  `按每份米饭 ${RICE_BOWL_KCAL} kcal 折算，今日${isDeficit.value ? '剩余' : '超出'}约 ${riceServingsText.value} 份（${Math.abs(balance.value)} kcal）`
+)
+
+const riceHintLabel = computed(() =>
+  isDeficit.value ? '这笔余量' : '这顿超出的量'
+)
+
 const usedRatio = computed(() =>
   Math.min(100, Math.round((consumed.value / Math.max(available.value, 1)) * 100))
 )
@@ -142,12 +164,33 @@ onMounted(load)
           饮食摄入 {{ consumed.toLocaleString() }} kcal，比可用额度多
           <b>{{ Math.abs(balance).toLocaleString() }} kcal</b>。选一项运动，或微调明天即可。
         </p>
+
+        <p
+          v-if="riceServings > 0"
+          class="rice-hint"
+          :title="`按一拳头米饭约 ${RICE_BOWL_GRAMS}g ≈ ${RICE_BOWL_KCAL} kcal 折算`"
+        >
+          <span class="rice-hint-label">{{ riceHintLabel }}</span>
+          约等于 <b>{{ riceServings }}</b> 碗米饭
+          <span class="rice-hint-sub">（一碗 {{ RICE_BOWL_GRAMS }}g / {{ RICE_BOWL_KCAL }} kcal）</span>
+        </p>
       </div>
 
-      <div class="balance-badge" :class="{ surplus: !isDeficit }">
-        <span>{{ isDeficit ? '今日结余' : '今日盈余' }}</span>
-        <strong>{{ Math.abs(balance).toLocaleString() }}</strong>
-        <small>kcal</small>
+      <div class="balance-cluster">
+        <div class="rice-icon" :class="{ surplus: !isDeficit }" :title="riceIconTitle">
+          <div class="rice-row">
+            <img v-for="n in riceServings" :key="n" :src="riceBowlIcon" alt="" />
+          </div>
+          <span class="rice-icon-caption">
+            {{ isDeficit ? '约剩' : '约超' }} <b>{{ riceServingsText }}</b> 份
+          </span>
+        </div>
+
+        <div class="balance-badge" :class="{ surplus: !isDeficit }">
+          <span>{{ isDeficit ? '今日结余' : '今日盈余' }}</span>
+          <strong>{{ Math.abs(balance).toLocaleString() }}</strong>
+          <small>kcal</small>
+        </div>
       </div>
     </section>
 
@@ -300,6 +343,40 @@ onMounted(load)
   color: var(--muted);
 }
 
+/* 结余/盈余折算成「几碗米饭」，给数字一个可感知的参照 */
+.rice-hint {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 157, 110, .09);
+  font-size: 12px;
+  color: var(--primary-ink);
+}
+
+.rice-hint b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rice-hint-label {
+  margin-right: 2px;
+  color: var(--muted);
+}
+
+.rice-hint-sub {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.review-hero.surplus .rice-hint {
+  background: rgba(196, 106, 9, .1);
+  color: var(--warn);
+}
+
 .hero-copy h2 {
   margin-top: 8px;
   font-size: 19px;
@@ -321,6 +398,56 @@ onMounted(load)
 }
 
 .review-hero.surplus .hero-copy b {
+  color: var(--warn);
+}
+
+.balance-cluster {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.rice-icon {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.rice-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 360px;
+  min-height: 32px;
+}
+
+.rice-row img {
+  display: block;
+  width: 30px;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.rice-icon-caption {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rice-icon-caption b {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rice-icon.surplus .rice-icon-caption b {
   color: var(--warn);
 }
 
@@ -539,8 +666,33 @@ onMounted(load)
     padding: 20px 18px;
   }
 
-  .balance-badge {
+  .balance-cluster {
     width: 100%;
+    gap: 10px;
+  }
+
+  .rice-icon {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .rice-row {
+    gap: 1px;
+    max-width: 100%;
+    min-height: 24px;
+  }
+
+  .rice-row img {
+    width: 20px;
+  }
+
+  .rice-icon-caption {
+    font-size: 10.5px;
+  }
+
+  .balance-cluster .balance-badge {
+    flex: 1;
+    width: auto;
     height: auto;
     flex-direction: row;
     gap: 8px;
@@ -563,6 +715,12 @@ onMounted(load)
   .advice-list,
   .advice-actions {
     padding: 0 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rice-row img {
+    width: 16px;
   }
 }
 </style>

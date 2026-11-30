@@ -11,6 +11,11 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle', 'update:amount'])
 
+const video = getExerciseVideo(props.preset.name)
+const videoSrc = computed(() =>
+  video?.type === 'bilibili' ? bilibiliSrc(video) : video?.src || ''
+)
+
 const isSelected = computed(() => Boolean(props.selection?.selected))
 const isSaved = computed(() => Boolean(props.selection?.saved))
 const amount = computed(() => props.selection?.amount ?? props.preset.base_amount)
@@ -72,6 +77,39 @@ function updateAmount(value) {
     <span v-else class="ex-burn muted">
       默认 {{ preset.base_amount }}{{ preset.unit }} · 约 {{ baseBurn }} kcal
     </span>
+
+    <div v-if="video" class="ex-video" @click.stop>
+      <div class="ex-video-frame">
+        <iframe
+          v-if="video.type === 'bilibili'"
+          :src="videoSrc"
+          scrolling="no"
+          frameborder="no"
+          allowfullscreen="true"
+          loading="lazy"
+          class="ex-video-player"
+        ></iframe>
+        <video
+          v-else
+          :src="videoSrc"
+          controls
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          class="ex-video-player"
+        ></video>
+      </div>
+      <span class="ex-video-title">{{ video.title }}</span>
+      <a
+        class="ex-video-ref"
+        :href="video.moocUrl || MOOC_COURSE_URL"
+        target="_blank"
+        rel="noopener"
+      >
+        训练方法参考：浙江大学 MOOC《体能》{{ video.moocLabel ? '· ' + video.moocLabel : '' }}
+      </a>
+    </div>
   </div>
 </template>
 
@@ -114,6 +152,48 @@ function updateAmount(value) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.ex-video {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  cursor: default;
+}
+
+.ex-video-frame {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+}
+
+.ex-video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+
+.ex-video-title {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary-ink);
+}
+
+.ex-video-ref {
+  font-size: 10.5px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.ex-video-ref:hover {
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 .ex-name {

@@ -11,6 +11,8 @@ import StatTile from '../components/StatTile.vue'
 import CalorieRing from '../components/CalorieRing.vue'
 import MacroChart from '../components/MacroChart.vue'
 import WeightPanel from '../components/WeightPanel.vue'
+import { RICE_BOWL_KCAL } from '../utils/portionUnits'
+import riceBowlIcon from '../assets/rice-bowl.png'
 
 const WEIGHT_KEY = 'diet_weight_goal'
 
@@ -58,6 +60,20 @@ const extraCalories = computed(() =>
 const consumed = computed(() => planConsumed.value + extraCalories.value)
 
 const remaining = computed(() => target.value - consumed.value)
+
+// 把今日摄入折算成「几碗米饭」，与每日复盘使用同一口径（174 kcal/碗）。
+const intakeRiceServings = computed(() =>
+  Math.round(consumed.value / RICE_BOWL_KCAL)
+)
+
+const intakeRiceText = computed(() => {
+  if (intakeRiceServings.value > 0) return String(intakeRiceServings.value)
+  return consumed.value > 0 ? '<1' : '0'
+})
+
+const intakeRiceTitle = computed(() =>
+  `按每份米饭 ${RICE_BOWL_KCAL} kcal 折算，今日摄入约 ${intakeRiceText.value} 份（${consumed.value.toLocaleString()} kcal）`
+)
 
 const macros = computed(() => {
   const totals = { protein: 0, carbs: 0, fat: 0 }
@@ -207,7 +223,16 @@ onMounted(load)
         :note="mealLogs.length
           ? `计划 ${planConsumed.toLocaleString()} + 记录 ${extraCalories.toLocaleString()} kcal`
           : `目标 ${target.toLocaleString()} kcal`"
-      />
+      >
+        <template #extra>
+          <div v-if="consumed > 0" class="intake-rice" :title="intakeRiceTitle">
+            <span class="intake-rice-row">
+              <img v-for="n in intakeRiceServings" :key="n" :src="riceBowlIcon" alt="" />
+            </span>
+            <span class="intake-rice-text">≈ {{ intakeRiceText }} 碗</span>
+          </div>
+        </template>
+      </StatTile>
       <StatTile
         label="剩余额度"
         icon="Odometer"
@@ -375,6 +400,34 @@ onMounted(load)
   color: var(--muted);
 }
 
+/* 今日摄入折算成米饭标：和每日复盘同口径，靠碗数给数字一个参照 */
+.intake-rice {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.intake-rice-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.intake-rice-row img {
+  display: block;
+  width: 20px;
+  height: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.intake-rice-text {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .chart-body {
   display: grid;
   grid-template-columns: 190px 1fr;
@@ -532,6 +585,10 @@ onMounted(load)
   .hello-row {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .intake-rice-row img {
+    width: 16px;
   }
 
   .chart-body {

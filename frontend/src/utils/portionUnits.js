@@ -1,6 +1,11 @@
 // 把克数换算成“拳头 / 掌心 / 捧 / 碗 / 勺”等视觉单位。
 // 后端返回 portion_text / unit_type 时优先使用后端字段，这里只做兜底。
 
+// 一碗米饭的热量，用于把 kcal 折算成「几碗饭」这种直观表达。
+// 口径与知识库一致：一拳头大小的米饭 ≈ 150g ≈ 174 kcal（116 kcal/100g）。
+export const RICE_BOWL_KCAL = 174
+export const RICE_BOWL_GRAMS = 150
+
 export const UNIT_META = {
   fist: { char: '拳', name: '拳头', short: '拳' },
   palm: { char: '掌', name: '掌心', short: '掌' },

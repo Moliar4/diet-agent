@@ -69,6 +69,18 @@ EXERCISE_PRESETS: List[Dict[str, object]] = [
         "note": "约 3 组 × 15 个",
         "high_impact": False,
     },
+    {
+        "id": 6,
+        "name": "拉伸运动",
+        "unit": "分钟",
+        "base_amount": 10,
+        "min_amount": 5,
+        "max_amount": 40,
+        "step": 5,
+        "kcal_per_unit": 3.0,
+        "note": "每个动作保持 15-30 秒",
+        "high_impact": False,
+    },
 ]
 
 EXERCISE_BY_ID: Dict[int, Dict[str, object]] = {
