@@ -10,6 +10,7 @@ import ExercisePresetCard from '../components/ExercisePresetCard.vue'
 import UnitBadge from '../components/UnitBadge.vue'
 import { describePortion } from '../utils/portionUnits'
 import { foodEmoji, mealEmoji } from '../utils/emoji'
+import { rememberLastPlan } from '../utils/planNav'
 
 const route = useRoute()
 const router = useRouter()
@@ -298,6 +299,7 @@ async function load() {
       getExercisePresets().catch(() => [])
     ])
     plan.value = planData
+    rememberLastPlan(planData?.id || route.params.id)
     exercisePresets.value = Array.isArray(presets) ? presets : []
     activeDay.value = todayName()
     picked.value = {}
