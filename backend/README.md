@@ -45,7 +45,7 @@ Vite 已配置 `/api` 代理到 `http://localhost:8000`，直接访问 http://lo
 - `DATABASE_URL`：默认 `sqlite:///./diet_agent.db`。切换 MySQL 时安装 `pymysql` 并改为 `mysql+pymysql://...`。
 - `SECRET_KEY`：登录令牌签名密钥，务必替换。
 - `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`：任意 OpenAI 兼容接口；留空时走内置 RAG 与规则回答。
-- `VISION_MODEL`：可选的视觉模型，复用同一个 `LLM_API_KEY`；智谱填 `glm-4v-flash`，OpenAI 填 `gpt-4o-mini`。留空时图片分析回退到内置菜品规则。
+- `VISION_MODEL`：可选的视觉模型，复用同一个 `LLM_API_KEY`；餐食图片和体检报告图片识别共用。智谱填 `glm-4v-flash`，OpenAI 填 `gpt-4o-mini`。留空时餐食图片回退到内置菜品规则，报告图片返回明确错误提示。
 - `EMBEDDING_API_KEY` / `EMBEDDING_BASE_URL` / `EMBEDDING_MODEL`：可选的向量检索配置；留空时使用关键词检索。
 - `CHROMA_PERSIST_DIR` / `CHROMA_COLLECTION_NAME` / `TOP_K`：ChromaDB 持久化目录、集合名与召回数量。
 - `UPLOAD_MAX_MB`：体检报告上传大小上限，默认 10MB。
@@ -65,7 +65,7 @@ agent/
 运行模式可在 `GET /api/agent/status` 查看：
 
 ```json
-{ "langgraph_available": false, "llm_configured": false, "embedding_configured": false, "vision_model": null, "vector_store": "keyword" }
+{ "langgraph_available": false, "llm_configured": false, "embedding_configured": false, "vision_model": null, "ocr_configured": false, "vector_store": "keyword" }
 ```
 
 启用完整版（可选，不影响无 Key 运行）：
@@ -109,8 +109,8 @@ python -m agent.knowledge_base.build_index   # 可选：构建向量索引
 
 ## 报告识别说明
 
-PDF 会使用 `pypdf` 抽取文字，并按“血糖 / 收缩压 / 舒张压 / 尿酸 / 胆固醇”关键词解析；
-图片未接入外部 OCR 服务时，会回填最近一次报告的数值并提示核对，前端仍需用户确认后保存。
+有文字层的 PDF 先用 `pypdf` 抽取文字并按关键词解析；图片和扫描版 PDF（用 `PyMuPDF` 逐页渲染）调用 `VISION_MODEL`，直接按固定 JSON 提取“血糖 / 收缩压 / 舒张压 / 尿酸 / 胆固醇”，再做范围校验；
+识别不到指标时返回明确错误“未检测到常规检验单指标”，不再回填最近报告或示例数值，前端提示用户重新上传或手动填写。
 
 ## 安全
 

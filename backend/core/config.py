@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = ""
     LLM_BASE_URL: str = "https://api.openai.com/v1"
     LLM_MODEL: str = "gpt-4o-mini"
-    # 可选：视觉模型，复用同一个 LLM_API_KEY；留空时图片分析走内置规则
+    # 可选：视觉模型，复用同一个 LLM_API_KEY；用于餐食图片和体检报告识别
     VISION_MODEL: str = ""
 
     # 可选：Embedding + ChromaDB 向量检索；留空时使用内置关键词检索
@@ -35,7 +35,10 @@ class Settings(BaseSettings):
 
     UPLOAD_MAX_MB: int = 10
 
-    @field_validator("LLM_API_KEY", "EMBEDDING_API_KEY", mode="before")
+    @field_validator(
+        "LLM_API_KEY", "EMBEDDING_API_KEY",
+        mode="before",
+    )
     @classmethod
     def treat_placeholder_as_empty(cls, value):
         if isinstance(value, str) and value.strip().lower() in PLACEHOLDER_KEYS:

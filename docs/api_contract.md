@@ -57,16 +57,16 @@
 
 ### 3.1 上传/更新体检指标
 *   **路径**：`POST /api/user/health-report`
-*   **说明**：前端通过表单直接填写指标提交；也可先调用 3.2 上传报告自动识别，用户核对后再调用本接口保存。
+*   **说明**：前端通过表单直接填写指标提交；也可先调用 3.2 上传报告自动识别，用户核对后再调用本接口保存。五项指标均为**选填**，报告中未包含的项可以留空（传 `null`），留空项不保存数值；`goals` 为必填。
 *   **请求体**：
     ```json
     {
-      "blood_glucose": 5.8,      // 血糖 (mmol/L)
-      "systolic_bp": 130,        // 收缩压 (mmHg)
-      "diastolic_bp": 85,        // 舒张压 (mmHg)
-      "uric_acid": 420,          // 尿酸 (μmol/L)
-      "cholesterol": 5.2,        // 胆固醇 (mmol/L)
-      "goals": "减脂"            // 健康目标
+      "blood_glucose": 5.8,      // 血糖 (mmol/L)，选填，可为 null
+      "systolic_bp": 130,        // 收缩压 (mmHg)，选填，可为 null
+      "diastolic_bp": 85,        // 舒张压 (mmHg)，选填，可为 null
+      "uric_acid": 420,          // 尿酸 (μmol/L)，选填，可为 null
+      "cholesterol": 5.2,        // 胆固醇 (mmol/L)，选填，可为 null
+      "goals": "减脂"            // 健康目标，必填
     }
     ```
 *   **响应体**：`data` 为 null，提示保存成功。
@@ -75,8 +75,8 @@
 *   **路径**：`POST /api/user/health-report/upload`
 *   **请求格式**：`multipart/form-data`
 *   **请求参数**：
-    *   `file`: 报告文件 (File)，支持 JPG / PNG / PDF，单个文件不超过 10MB
-*   **说明**：后端对图片做 OCR、对 PDF 做文本解析，返回结构化指标；前端仅负责回填表单，用户核对后再调用 3.1 保存。
+    *   `file`: 报告文件 (File)，支持 JPG / PNG / WEBP / PDF 检验单，单个文件不超过 10MB
+*   **说明**：后端对有文字层的 PDF 先抽取文字解析；对图片和扫描版 PDF（逐页渲染）调用视觉模型（`VISION_MODEL`，复用 `LLM_API_KEY`），按固定 JSON 提取指标并做范围校验，返回结构化指标；前端仅负责回填表单，用户核对后再调用 3.1 保存。仅支持血常规 / 生化 / 尿常规检验单，CT、核磁、B 超影像无法识别。
 *   **响应体**：
     ```json
     {
@@ -98,7 +98,7 @@
       }
     }
     ```
-*   **识别失败**：`code=400`，`message` 说明失败原因（如图片模糊、格式不支持、未识别到指标），前端提示用户手动填写。
+*   **识别失败**：`code=400`，`message` 为“未检测到常规检验单指标，请确认上传的是血常规 / 生化 / 尿常规检验单（CT、核磁、B 超影像无法识别）”，前端提示用户重新上传或手动填写。
 
 ### 3.3 设置口味偏好与禁忌
 *   **路径**：`POST /api/user/preferences`
@@ -363,7 +363,7 @@
 *   **体检解读**：`POST /api/agent/analyze/{user_id}`
     *   响应 `data`：`{ "analysis": "...", "issues": ["高血糖", "高尿酸"], "report": { ... }, "sources": [...], "agent": { ... } }`
 *   **运行状态**：`GET /api/agent/status`
-    *   响应 `data`：`{ "langgraph_available": false, "llm_configured": false, "embedding_configured": false, "vision_model": null, "vector_store": "keyword" }`
+    *   响应 `data`：`{ "langgraph_available": false, "llm_configured": false, "embedding_configured": false, "vision_model": null, "ocr_configured": false, "vector_store": "keyword" }`
 
 Agent 工作流位于根目录 `agent/`（状态 → 请求分类 → RAG → Prompt → LLM → 结构化输出 → 回退）。未配置 `LLM_API_KEY` 时，后端使用内置知识库做关键词检索并返回可复现的规则回答；配置后自动切到大模型。未安装 LangGraph 时使用相同节点顺序的顺序执行器，安装 `requirements-agent.txt` 后自动启用 `StateGraph`。
 ```

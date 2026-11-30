@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { saveHealthReport, uploadHealthReport } from '../api/user'
 
@@ -14,7 +14,9 @@ const selectedFile = ref(null)
 const previewUrl = ref('')
 const uploading = ref(false)
 const recognized = ref(null)
+const recognizeError = ref('')
 const dragActive = ref(false)
+const sampleVisible = ref(false)
 
 const fileTypeText = computed(() => {
   if (!selectedFile.value) return ''
@@ -22,11 +24,11 @@ const fileTypeText = computed(() => {
 })
 
 const form = reactive({
-  blood_glucose: 5.8,
-  systolic_bp: 130,
-  diastolic_bp: 85,
-  uric_acid: 420,
-  cholesterol: 5.2,
+  blood_glucose: null,
+  systolic_bp: null,
+  diastolic_bp: null,
+  uric_acid: null,
+  cholesterol: null,
   goals: '减脂'
 })
 
@@ -46,16 +48,11 @@ function isAccepted(file) {
   return (
     file.type === 'application/pdf' ||
     file.type.startsWith('image/') ||
-    /\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name)
+    /\.(pdf|jpe?g|png|webp)$/i.test(file.name)
   )
 }
 
 const rules = {
-  blood_glucose: [{ required: true, message: '请填写血糖', trigger: 'blur' }],
-  systolic_bp: [{ required: true, message: '请填写收缩压', trigger: 'blur' }],
-  diastolic_bp: [{ required: true, message: '请填写舒张压', trigger: 'blur' }],
-  uric_acid: [{ required: true, message: '请填写尿酸', trigger: 'blur' }],
-  cholesterol: [{ required: true, message: '请填写胆固醇', trigger: 'blur' }],
   goals: [{ required: true, message: '请选择健康目标', trigger: 'change' }]
 }
 
@@ -73,12 +70,13 @@ function clearFile() {
   selectedFile.value = null
   previewUrl.value = ''
   recognized.value = null
+  recognizeError.value = ''
 }
 
 function pickFile(file) {
   if (!file) return
   if (!isAccepted(file)) {
-    ElMessage.warning('仅支持图片或 PDF 报告')
+    ElMessage.warning('仅支持检验单图片或 PDF')
     return
   }
   if (file.size > MAX_FILE_SIZE) {
@@ -111,17 +109,35 @@ function handleDrop(event) {
   pickFile(event.dataTransfer.files?.[0])
 }
 
+function reupload() {
+  clearFile()
+  nextTick(() => fileInput.value?.click())
+}
+
+function fillManually() {
+  clearFile()
+  ElMessage.info('请在下方手动填写检验指标')
+}
+
 async function recognize() {
   const file = selectedFile.value
   if (!file || uploading.value) return
 
   uploading.value = true
   recognized.value = null
+  recognizeError.value = ''
   try {
     const result = await uploadHealthReport(file)
     if (selectedFile.value !== file) return
 
     const extracted = result?.extracted || {}
+    if (!result?.recognized_fields?.length) {
+      recognizeError.value =
+        '未检测到常规检验单指标，请确认上传的是血常规 / 生化 / 尿常规检验单'
+      ElMessage.error(recognizeError.value)
+      return
+    }
+
     Object.entries(extracted).forEach(([key, value]) => {
       if (key === 'goals') {
         if (goals.includes(value)) form.goals = value
@@ -134,7 +150,10 @@ async function recognize() {
     ElMessage.success(result?.summary || '报告识别完成，请核对指标')
   } catch (error) {
     if (selectedFile.value === file) {
-      ElMessage.error(error.message || '报告识别失败，请重试或手动填写')
+      recognizeError.value =
+        error.message ||
+        '未检测到常规检验单指标，请确认上传的是血常规 / 生化 / 尿常规检验单'
+      ElMessage.error(recognizeError.value)
     }
   } finally {
     uploading.value = false
@@ -143,6 +162,14 @@ async function recognize() {
 
 async function save() {
   if (!formRef.value || saving.value) return
+
+  const hasSystolic = form.systolic_bp != null
+  const hasDiastolic = form.diastolic_bp != null
+  if (hasSystolic !== hasDiastolic) {
+    ElMessage.warning('血压请同时填写收缩压和舒张压，或两项都留空')
+    return
+  }
+
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
@@ -164,7 +191,7 @@ async function save() {
     <section class="card form-card">
       <div class="card-head">
         <h3 class="card-title">体检指标</h3>
-        <span class="card-sub">用于生成个性化计划</span>
+        <span class="card-sub">选填 · 报告中没有的指标可留空</span>
       </div>
 
       <div class="upload-block">
@@ -176,6 +203,17 @@ async function save() {
           <span v-if="recognized" class="recognized-chip">
             已识别 {{ recognized.recognized_fields?.length || 0 }} 项
           </span>
+        </div>
+
+        <div class="upload-notice">
+          <el-icon class="notice-icon"><WarningFilled /></el-icon>
+          <div class="notice-text">
+            <strong>仅支持检验单</strong>
+            <p>血常规 / 生化 / 尿常规等检验单（图片或 PDF）。CT、核磁、B 超等影像胶片无法识别。</p>
+          </div>
+          <el-button link type="primary" size="small" @click="sampleVisible = true">
+            查看示例
+          </el-button>
         </div>
 
         <input
@@ -205,7 +243,7 @@ async function save() {
         >
           <span class="drop-icon"><el-icon><UploadFilled /></el-icon></span>
           <strong>拖入报告，或点击选择文件</strong>
-          <small>支持 JPG / PNG / PDF，单个文件不超过 10MB</small>
+          <small>支持 JPG / PNG / WEBP / PDF 检验单，单个文件不超过 10MB</small>
           <div class="upload-actions" @click.stop>
             <el-button type="primary" plain size="small" @click="fileInput?.click()">
               选择文件
@@ -230,12 +268,20 @@ async function save() {
               正在识别报告…
             </span>
             <span v-else-if="recognized" class="file-status success">
-              已识别 {{ recognized.recognized_fields?.length || 0 }} 项指标，请核对下方数值
+              已识别 {{ recognized.recognized_fields?.length || 0 }} 项指标，其余可留空
             </span>
+            <span v-else-if="recognizeError" class="file-status error">{{ recognizeError }}</span>
             <span v-else class="file-status">识别失败，可点「重新识别」再试一次</span>
+
+            <div v-if="recognizeError && !uploading" class="failure-actions">
+              <el-button size="small" type="primary" plain @click="reupload">重新上传</el-button>
+              <el-button size="small" @click="fillManually">手动填写</el-button>
+            </div>
           </div>
           <div class="file-actions">
-            <el-button v-if="!uploading" text size="small" @click="recognize">重新识别</el-button>
+            <el-button v-if="!uploading && !recognizeError" text size="small" @click="recognize">
+              重新识别
+            </el-button>
             <el-button text size="small" @click="clearFile">移除</el-button>
           </div>
         </div>
@@ -244,6 +290,33 @@ async function save() {
           <el-icon><Lock /></el-icon>
           报告仅用于提取指标，识别后请核对再保存。
         </p>
+
+        <el-dialog
+          v-model="sampleVisible"
+          title="哪些报告可以上传？"
+          width="680px"
+          align-center
+        >
+          <div class="sample-grid">
+            <figure class="sample-item ok">
+              <img src="/samples/report-example.svg" alt="可上传的检验单示例" />
+              <figcaption>
+                <b>可以上传</b>
+                <span>血常规 / 生化 / 尿常规检验单</span>
+              </figcaption>
+            </figure>
+            <figure class="sample-item no">
+              <img src="/samples/report-unsupported.svg" alt="不可上传的 CT 影像示例" />
+              <figcaption>
+                <b>无法识别</b>
+                <span>CT、核磁、B 超等影像胶片</span>
+              </figcaption>
+            </figure>
+          </div>
+          <p class="sample-note">
+            拍照时请让检验单铺平、光线充足、文字清晰，避免反光和遮挡。
+          </p>
+        </el-dialog>
       </div>
 
       <el-form
@@ -258,6 +331,7 @@ async function save() {
             <el-input-number
               v-model="form.blood_glucose"
               class="full"
+              placeholder="选填"
               :min="1"
               :max="30"
               :step="0.1"
@@ -271,6 +345,7 @@ async function save() {
             <el-input-number
               v-model="form.uric_acid"
               class="full"
+              placeholder="选填"
               :min="50"
               :max="1000"
               :step="10"
@@ -283,6 +358,7 @@ async function save() {
             <el-input-number
               v-model="form.systolic_bp"
               class="full"
+              placeholder="选填"
               :min="60"
               :max="250"
               controls-position="right"
@@ -294,6 +370,7 @@ async function save() {
             <el-input-number
               v-model="form.diastolic_bp"
               class="full"
+              placeholder="选填"
               :min="30"
               :max="150"
               controls-position="right"
@@ -305,6 +382,7 @@ async function save() {
             <el-input-number
               v-model="form.cholesterol"
               class="full"
+              placeholder="选填"
               :min="0.5"
               :max="20"
               :step="0.1"
@@ -398,6 +476,47 @@ async function save() {
   color: var(--primary-ink);
   font-size: 10.5px;
   font-weight: 600;
+}
+
+.upload-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #f0ddc4;
+  border-radius: 12px;
+  background: #fdf8ef;
+}
+
+.notice-icon {
+  margin-top: 1px;
+  color: #c58a2a;
+  font-size: 15px;
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-text strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 650;
+  color: #8a5a12;
+}
+
+.notice-text p {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #9a7440;
+}
+
+.upload-notice :deep(.el-button) {
+  flex: none;
+  margin-top: -2px;
 }
 
 .drop-zone {
@@ -516,6 +635,17 @@ async function save() {
   color: var(--primary-ink);
 }
 
+.file-status.error {
+  color: #c04848;
+  line-height: 1.5;
+}
+
+.failure-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
 .file-actions {
   flex: none;
   display: flex;
@@ -559,6 +689,57 @@ async function save() {
   margin-top: 4px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+.sample-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.sample-item {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.sample-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sample-item figcaption {
+  padding: 10px 12px 12px;
+}
+
+.sample-item b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.sample-item.ok b {
+  color: var(--primary-ink);
+}
+
+.sample-item.no b {
+  color: #c04848;
+}
+
+.sample-item span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.sample-note {
+  margin: 14px 0 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--muted);
 }
 
 .side-stack {
@@ -650,6 +831,10 @@ async function save() {
 
   .upload-block {
     margin: 0 16px;
+  }
+
+  .sample-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

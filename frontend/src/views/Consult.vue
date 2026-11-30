@@ -6,6 +6,8 @@ import { analyzeMeal, logExercise } from '../api/chat'
 import { addExerciseLog, addMealLog } from '../utils/dailyLog'
 import PortionSelector from '../components/PortionSelector.vue'
 import ExerciseCard from '../components/ExerciseCard.vue'
+import UnitBadge from '../components/UnitBadge.vue'
+import { describeFactor } from '../utils/portionUnits'
 import { useUserStore } from '../stores/user'
 
 const user = useUserStore()
@@ -151,6 +153,20 @@ async function send(text) {
   }
 }
 
+function portionTagText(factor) {
+  return describeFactor(factor || 1).text
+}
+
+function resultPortion(message) {
+  if (message.result?.portion_text) {
+    return {
+      text: message.result.portion_text,
+      unit: message.result.unit_type || null
+    }
+  }
+  return describeFactor(message.portion || 1, message.result?.recognized_dish || '')
+}
+
 async function handleAnalyze(portionFactor) {
   if (analyzingMeal.value) return
 
@@ -190,6 +206,7 @@ async function handleAnalyze(portionFactor) {
       id: ++messageId,
       role: 'assistant',
       result,
+      portion: portionFactor,
       selectedExercise: result.exercise_recommendations?.[0]?.id ?? null,
       logging: false,
       logged: false
@@ -273,7 +290,7 @@ onMounted(() => {
                 />
                 <p v-if="message.text" class="user-text">{{ message.text }}</p>
                 <span v-if="message.portion" class="portion-tag">
-                  份量 × {{ message.portion.toFixed(1) }}
+                  份量 · {{ portionTagText(message.portion) }}
                 </span>
               </div>
             </template>
@@ -286,6 +303,10 @@ onMounted(() => {
                   <div>
                     <span class="result-label">识别结果</span>
                     <span class="result-dish">{{ message.result.recognized_dish }}</span>
+                    <span class="result-portion">
+                      <UnitBadge :unit="resultPortion(message).unit" />
+                      {{ resultPortion(message).text }}
+                    </span>
                   </div>
                   <span class="pill" :class="{ warn: message.result.is_over_budget }">
                     {{ message.result.is_over_budget ? '超出今日额度' : '在预算内' }}
@@ -809,6 +830,19 @@ onMounted(() => {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -.01em;
+}
+
+.result-portion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
 .result-macros {

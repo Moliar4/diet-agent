@@ -5,6 +5,8 @@ import { analyzeMeal, logExercise } from '../api/chat'
 import { addExerciseLog, addMealLog } from '../utils/dailyLog'
 import PortionSelector from '../components/PortionSelector.vue'
 import ExerciseCard from '../components/ExerciseCard.vue'
+import UnitBadge from '../components/UnitBadge.vue'
+import { describeFactor } from '../utils/portionUnits'
 
 let messageId = 0
 
@@ -61,6 +63,20 @@ function openPortion() {
   portionVisible.value = true
 }
 
+function portionTagText(factor) {
+  return describeFactor(factor || 1).text
+}
+
+function resultPortion(message) {
+  if (message.result?.portion_text) {
+    return {
+      text: message.result.portion_text,
+      unit: message.result.unit_type || null
+    }
+  }
+  return describeFactor(message.portion || 1, message.result?.recognized_dish || '')
+}
+
 async function handleAnalyze(portionFactor) {
   const text = draft.value.trim()
   const image = previewUrl.value
@@ -98,6 +114,7 @@ async function handleAnalyze(portionFactor) {
       id: ++messageId,
       role: 'agent',
       result,
+      portion: portionFactor,
       selectedExercise: result.exercise_recommendations?.[0]?.id ?? null,
       logging: false,
       logged: false
@@ -163,7 +180,7 @@ async function handleLogExercise(message) {
                   alt="上传的餐食照片"
                 />
                 <p v-if="message.text">{{ message.text }}</p>
-                <span class="portion-tag">份量 × {{ message.portion.toFixed(1) }}</span>
+                <span class="portion-tag">份量 · {{ portionTagText(message.portion) }}</span>
               </div>
             </template>
 
@@ -175,6 +192,10 @@ async function handleLogExercise(message) {
                   <div>
                     <span class="result-label">识别结果</span>
                     <span class="result-dish">{{ message.result.recognized_dish }}</span>
+                    <span class="result-portion">
+                      <UnitBadge :unit="resultPortion(message).unit" />
+                      {{ resultPortion(message).text }}
+                    </span>
                   </div>
                   <span class="pill" :class="{ warn: message.result.is_over_budget }">
                     {{ message.result.is_over_budget ? '超出今日额度' : '在预算内' }}
@@ -417,6 +438,19 @@ async function handleLogExercise(message) {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -.01em;
+}
+
+.result-portion {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 10.5px;
+  font-weight: 600;
 }
 
 .result-macros {

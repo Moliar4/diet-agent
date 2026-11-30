@@ -7,7 +7,12 @@ export function saveHealthReport(data) {
 export function uploadHealthReport(file) {
   const formData = new FormData()
   formData.append('file', file)
-  return request({ url: '/user/health-report/upload', method: 'post', data: formData })
+  return request({
+    url: '/user/health-report/upload',
+    method: 'post',
+    data: formData,
+    timeout: 60000
+  })
 }
 
 export function savePreferences(data) {

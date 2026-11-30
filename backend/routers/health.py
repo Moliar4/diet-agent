@@ -7,6 +7,9 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from agent.workflows.nutrition_agent import extract_json
+
+from ..core import ocr_client
 from ..core.config import settings
 from ..core.database import get_db
 from ..core.models import HealthReport, User
@@ -20,7 +23,7 @@ legacy_router = APIRouter(prefix="/api/user", tags=["体征-兼容"])
 
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "static" / "uploads"
 ALLOWED_SUFFIXES = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
-ALLOWED_EXT_TEXT = "仅支持 JPG / PNG / PDF 文件"
+ALLOWED_EXT_TEXT = "仅支持 JPG / PNG / WEBP / PDF 检验单文件"
 
 FIELD_LABELS = {
     "blood_glucose": "血糖",
@@ -38,13 +41,15 @@ PATTERNS = {
     "cholesterol": r"(?:总胆固醇|胆固醇)[^\d]{0,12}(\d{1,2}(?:\.\d+)?)",
 }
 
-DEMO_EXTRACTED = {
-    "blood_glucose": 6.1,
-    "systolic_bp": 138,
-    "diastolic_bp": 88,
-    "uric_acid": 445,
-    "cholesterol": 5.6,
+# 视觉模型返回 JSON 后做范围校验，避免把参考值、编号等误当成指标。
+FIELD_RANGES = {
+    "blood_glucose": (1.0, 30.0),
+    "systolic_bp": (60, 250),
+    "diastolic_bp": (30, 150),
+    "uric_acid": (50.0, 1000.0),
+    "cholesterol": (0.5, 20.0),
 }
+INT_FIELDS = {"systolic_bp", "diastolic_bp"}
 
 
 def _latest_report(db: Session, user_id: int) -> Optional[HealthReport]:
@@ -63,18 +68,6 @@ def _get_user(db: Session, user_id: int) -> User:
     return user
 
 
-def _simple_from_report(report: Optional[HealthReport]) -> dict:
-    if not report:
-        return dict(DEMO_EXTRACTED)
-    return {
-        "blood_glucose": report.fasting_glucose,
-        "systolic_bp": report.systolic_bp,
-        "diastolic_bp": report.diastolic_bp,
-        "uric_acid": report.uric_acid,
-        "cholesterol": report.total_cholesterol,
-    }
-
-
 def _extract_pdf_text(content: bytes) -> str:
     try:
         from pypdf import PdfReader
@@ -89,6 +82,17 @@ def _extract_pdf_text(content: bytes) -> str:
 
 def _parse_fields(text: str) -> dict:
     extracted = {}
+
+    # 体检汇总里常见「血压 117/76mmHg」的写法，单独解析。
+    for match in re.finditer(
+        r"(?:血压|收缩压)\s*[^\d]{0,6}(\d{2,3})\s*[/／]\s*(\d{2,3})", text
+    ):
+        systolic, diastolic = int(match.group(1)), int(match.group(2))
+        if 60 <= systolic <= 250 and 30 <= diastolic <= 150 and systolic > diastolic:
+            extracted["systolic_bp"] = systolic
+            extracted["diastolic_bp"] = diastolic
+            break
+
     for field, pattern in PATTERNS.items():
         match = re.search(pattern, text)
         if not match:
@@ -99,6 +103,43 @@ def _parse_fields(text: str) -> dict:
             value = int(value)
         extracted[field] = value
     return extracted
+
+
+def _to_number(value) -> Optional[float]:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    match = re.search(r"\d+(?:\.\d+)?", str(value))
+    return float(match.group(0)) if match else None
+
+
+def _coerce_fields(data) -> dict:
+    """把视觉模型返回的 JSON 校验成合法指标。"""
+    if not isinstance(data, dict):
+        return {}
+    extracted = {}
+    for field, (low, high) in FIELD_RANGES.items():
+        value = _to_number(data.get(field))
+        if value is None or not (low <= value <= high):
+            continue
+        extracted[field] = int(value) if field in INT_FIELDS else round(value, 1)
+
+    # 血压必须成对且收缩压高于舒张压才可用。
+    systolic = extracted.get("systolic_bp")
+    diastolic = extracted.get("diastolic_bp")
+    if systolic is None or diastolic is None or systolic <= diastolic:
+        extracted.pop("systolic_bp", None)
+        extracted.pop("diastolic_bp", None)
+    return extracted
+
+
+def _fields_from_reply(reply: Optional[str]) -> dict:
+    """优先按模型返回的 JSON 取指标；格式异常时退回正则解析。"""
+    if not reply:
+        return {}
+    extracted = _coerce_fields(extract_json(reply))
+    return extracted or _parse_fields(reply)
 
 
 @router.post("/{user_id}")
@@ -159,15 +200,18 @@ def save_simple_report(
         report = HealthReport(user_id=current_user_id, report_name="手动录入")
         db.add(report)
 
-    if payload.blood_glucose is not None:
+    # 指标均为选填：请求里带了该字段（包括显式 null）就更新，
+    # 留空表示报告中没有该项，可以覆盖旧值；完全没带则保持原值。
+    provided = payload.model_fields_set
+    if "blood_glucose" in provided:
         report.fasting_glucose = payload.blood_glucose
-    if payload.systolic_bp is not None:
+    if "systolic_bp" in provided:
         report.systolic_bp = payload.systolic_bp
-    if payload.diastolic_bp is not None:
+    if "diastolic_bp" in provided:
         report.diastolic_bp = payload.diastolic_bp
-    if payload.uric_acid is not None:
+    if "uric_acid" in provided:
         report.uric_acid = payload.uric_acid
-    if payload.cholesterol is not None:
+    if "cholesterol" in provided:
         report.total_cholesterol = payload.cholesterol
 
     if payload.goals:
@@ -214,26 +258,42 @@ async def upload_report(
     (UPLOAD_DIR / saved_name).write_bytes(content)
 
     is_pdf = suffix == ".pdf"
-    text = _extract_pdf_text(content) if is_pdf else ""
-    extracted = _parse_fields(text) if text else {}
+    extracted = {}
 
-    if extracted:
-        summary = (
-            f"已从 PDF 中识别 {len(extracted)} 项指标，请核对后保存"
-            if is_pdf
-            else f"已从图片中识别 {len(extracted)} 项指标，请核对后保存"
-        )
-    else:
-        latest = _latest_report(db, current_user_id)
-        extracted = _simple_from_report(latest)
-        extracted = {key: value for key, value in extracted.items() if value is not None}
+    if is_pdf:
+        # 有文字层的 PDF 直接正则解析。
+        text = _extract_pdf_text(content)
+        if text:
+            extracted = _parse_fields(text)
+        # 扫描版 PDF 没有文字层：逐页渲染成图片，交给视觉模型按 JSON 提取。
         if not extracted:
-            extracted = dict(DEMO_EXTRACTED)
-        summary = (
-            "文件中的文字未直接识别，已回填最近一次报告数值，请核对后保存"
-            if latest
-            else "当前环境未启用 OCR，已填入示例数值，请核对后保存"
-        )
+            pages = await ocr_client.extract_pdf_pages(content)
+            for page in pages:
+                extracted.update(_fields_from_reply(page))
+            if not extracted and pages:
+                extracted = _parse_fields("\n".join(pages))
+    else:
+        reply = await ocr_client.extract_text(content, file.content_type)
+        extracted = _fields_from_reply(reply)
+
+    if not extracted:
+        if is_pdf:
+            detail = (
+                "未从 PDF 中识别到常规检验单指标，请确认上传的是血常规 / 生化 / 尿常规检验单"
+                "（当前支持血糖、血压、尿酸、总胆固醇；CT、核磁、B 超影像无法识别）"
+            )
+        else:
+            detail = (
+                "未检测到常规检验单指标，请确认上传的是血常规 / 生化 / 尿常规检验单"
+                "（当前支持血糖、血压、尿酸、总胆固醇；CT、核磁、B 超影像无法识别）"
+            )
+        raise HTTPException(status_code=400, detail=detail)
+
+    summary = (
+        f"已从 PDF 中识别 {len(extracted)} 项指标，请核对后保存"
+        if is_pdf
+        else f"已从图片中识别 {len(extracted)} 项指标，请核对后保存"
+    )
 
     recognized_fields = [
         FIELD_LABELS[field] for field in extracted if field in FIELD_LABELS

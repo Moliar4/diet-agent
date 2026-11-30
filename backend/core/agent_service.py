@@ -8,7 +8,7 @@ from typing import Any, Dict, Optional
 
 from agent.workflows.nutrition_agent import NutritionAgent
 
-from . import llm_client, rag_engine
+from . import llm_client, ocr_client, rag_engine
 from .models import HealthReport, TastePreference, User
 from .plan_generator import generate_plan
 from .serializers import REPORT_FIELDS, preference_dict, user_dict
@@ -105,5 +105,6 @@ def status() -> Dict[str, Any]:
             llm_client.settings.EMBEDDING_API_KEY or llm_client.settings.LLM_API_KEY
         ),
         "vision_model": llm_client.settings.VISION_MODEL or None,
+        "ocr_configured": ocr_client.configured(),
         "vector_store": "chromadb" if rag_engine.vector_store.available else "keyword",
     }

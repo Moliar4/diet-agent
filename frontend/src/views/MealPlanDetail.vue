@@ -7,6 +7,8 @@ import { getExercisePresets, logExercise } from '../api/chat'
 import { addExerciseLog, getTodayExerciseLogs } from '../utils/dailyLog'
 import { formatDateTime } from '../utils/datetime'
 import ExercisePresetCard from '../components/ExercisePresetCard.vue'
+import UnitBadge from '../components/UnitBadge.vue'
+import { describePortion } from '../utils/portionUnits'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,6 +60,16 @@ function optionItems(option) {
   return calories > 0
     ? [{ name: option.dish_name, grams: null, calories, synthetic: true }]
     : []
+}
+
+function itemPortion(item) {
+  if (item?.portion_text || item?.portion_label) {
+    return {
+      text: item.portion_text || item.portion_label,
+      unit: item.unit_type || item.portion_unit || null
+    }
+  }
+  return describePortion(item?.name, item?.grams)
 }
 
 function optionCalories(option) {
@@ -397,10 +409,12 @@ onMounted(load)
                         :key="`${item.name}-${itemIndex}`"
                       >
                         <span class="item-name">{{ item.name }}</span>
-                        <span class="item-portion">
-                          <template v-if="item.grams">{{ item.grams }}g</template>
-                          <template v-else>约 1 份</template>
-                          · {{ item.calories }} kcal
+                        <span
+                          class="item-portion"
+                          :title="item.grams ? `约 ${item.grams} g` : ''"
+                        >
+                          <UnitBadge v-if="itemPortion(item).unit" :unit="itemPortion(item).unit" />
+                          {{ itemPortion(item).text }} · {{ item.calories }} kcal
                         </span>
                       </li>
                     </ul>
@@ -409,7 +423,7 @@ onMounted(load)
                       {{ optionCalories(option) }}<small>kcal</small>
                     </span>
                     <span v-if="optionGrams(option)" class="option-total">
-                      合计 {{ optionGrams(option) }}g
+                      整份约 {{ optionGrams(option) }}g
                     </span>
 
                     <span class="option-macros">
@@ -768,6 +782,9 @@ onMounted(load)
 
 .item-portion {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import UnitBadge from './UnitBadge.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false }
@@ -13,19 +14,22 @@ const options = [
   {
     value: 0.6,
     title: '小份 / 半份',
-    desc: '约常规份量的一半',
+    fist: '半拳',
+    palm: '半掌',
     hint: '轻食、减量'
   },
   {
     value: 1.0,
     title: '标准份',
-    desc: '餐厅常规一份',
+    fist: '一拳',
+    palm: '一掌',
     hint: '最常用'
   },
   {
     value: 1.4,
     title: '大份 / 加量',
-    desc: '吃得比较多的一次',
+    fist: '一拳半',
+    palm: '一掌半',
     hint: '聚餐、加餐'
   }
 ]
@@ -55,7 +59,9 @@ function confirm() {
     align-center
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <p class="dialog-tip">选一个最接近的份量，我会按系数帮你折算热量。</p>
+    <p class="dialog-tip">
+      不用称重：主食看拳头，蛋白看掌心，蔬菜看捧。选最接近的一档即可。
+    </p>
 
     <div class="portion-options">
       <button
@@ -69,7 +75,11 @@ function confirm() {
         <span class="portion-hint">{{ option.hint }}</span>
         <span class="portion-title">{{ option.title }}</span>
         <span class="portion-factor">× {{ option.value.toFixed(1) }}</span>
-        <span class="portion-desc">{{ option.desc }}</span>
+        <span class="portion-units">
+          <UnitBadge unit="fist" /> {{ option.fist }}
+          <span class="unit-sep">·</span>
+          <UnitBadge unit="palm" /> {{ option.palm }}
+        </span>
       </button>
     </div>
 
@@ -135,9 +145,18 @@ function confirm() {
   letter-spacing: -.02em;
 }
 
-.portion-desc {
+.portion-units {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
   font-size: 11px;
   color: var(--muted);
+}
+
+.unit-sep {
+  margin: 0 1px;
+  color: #c3d2c9;
 }
 
 @media (max-width: 640px) {
