@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -288,18 +288,24 @@ if _should_serve_frontend():
         return candidate if candidate.is_file() else None
 
     @app.get("/{full_path:path}", include_in_schema=False)
-    def serve_frontend(full_path: str):
+    def serve_frontend(full_path: str, response: Response):
         # 先找真实文件：dist 里的 JS / CSS / 图片原样返回
         file = _find_static_file(full_path)
         if file:
-            return FileResponse(file)
+            # 带 hash 的资源内容永不变，可长缓存；index.html 等入口必须每次回源校验，
+            # 否则浏览器会用缓存的旧 index.html 去加载旧 bundle，新版本部署不生效
+            if full_path.startswith("assets/"):
+                response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            else:
+                response.headers["Cache-Control"] = "no-cache"
+            return FileResponse(file, headers=dict(response.headers))
         # 找不到真实文件：接口、文档、带哈希名的静态资源保持 404，
         # 不能回退成 HTML（否则浏览器会把页面当成 JS 去解析）
         if full_path.startswith(BACKEND_PATH_PREFIXES):
             raise HTTPException(status_code=404, detail="请求的资源不存在")
         # 前端用的是 history 路由：/dashboard、/meal-plans/1 这类子路径
         # 没有对应的磁盘文件，统一回退到 index.html，由前端路由接管
-        return FileResponse(index_html)
+        return FileResponse(index_html, headers={"Cache-Control": "no-cache"})
 
 else:
     # 没有打包过前端（或显式关闭）时，保持根路径返回 JSON
