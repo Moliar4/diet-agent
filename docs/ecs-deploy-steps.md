@@ -28,13 +28,18 @@ ssh root@113.44.128.140
 
 ```bash
 # openEuler 自带仓库里就有 Docker，不用 get.docker.com 脚本
-dnf install -y docker docker-compose
+# 注意：openEuler 仓库的 RPM 未签名，必须加 --nogpgcheck，否则会报 GPG check FAILED
+dnf install -y --nogpgcheck docker docker-compose
 systemctl enable --now docker
 
 # 验证：两条都有版本号输出即可
 docker -v
 docker-compose -v
 ```
+
+> 这台机器是 **aarch64（ARM）**，仓库里装到的是 Docker 18.09 + docker-compose 1.22，
+> 所以 compose 文件用的是 `version: "3.7"`（1.22 不认识 3.8），命令是带横杠的
+> `docker-compose`，这两个已与仓库里的文件保持一致。
 
 ---
 
@@ -79,10 +84,13 @@ docker ps                       # 两个容器 STATUS 都是 Up
 docker logs diet-mysql          # 出现 "ready for connections" 即可
 docker logs diet-chromadb
 
-# ChromaDB 心跳（在服务器本机测，走 8080）
-curl http://127.0.0.1:8080/api/v2/heartbeat
-# 旧版本接口是 /api/v1/heartbeat，两个都试一下，有一个返回内容就算通
+# ChromaDB 心跳（在服务器本机测，走 8080；0.5.23 用 v1 接口）
+curl http://127.0.0.1:8080/api/v1/heartbeat
 ```
+
+> 镜像已固定为 `chromadb/chroma:0.5.23`：Docker Hub 上**没有 latest 标签**，
+> 该版本同时提供 amd64/arm64 镜像，且与本地 chromadb 客户端 0.5.23 协议一致。
+> 若以后升级客户端，服务端 tag 也要同步换。
 
 > 如果 `docker ps` 里 chromadb 显示 `unhealthy`，多半是健康检查接口版本差异，不影响使用，
 > 以 curl 结果为准。如果 `docker-compose up` 卡在 Pulling 拉不动镜像，先配国内镜像加速：
@@ -161,3 +169,7 @@ python -m agent.knowledge_base.build_index
 | 拉镜像超时 | 配国内镜像加速后重启 Docker（见第 3 步） |
 | 迁移脚本报 Access denied | `.env` 里密码和第 3 步 `MYSQL_PASSWORD` 不一致 |
 | `docker-compose: command not found` | openEuler 装的是带横杠的 `docker-compose`，不是 `docker compose` |
+| dnf 报 `GPG check FAILED` | openEuler 仓库 RPM 未签名，安装命令改为 `dnf install -y --nogpgcheck docker docker-compose` |
+| `systemctl enable --now docker` 说没有 docker.service | 上一条安装其实失败了，先解决 GPG 问题再装 |
+| compose 报 `version "3.8" is unsupported` | 仓库版 docker-compose 1.22 只支持到 3.7，compose 文件已改 3.7 |
+| 拉镜像报 `manifest unknown` / `exec format error` | 本机是 aarch64；compose 已固定 `chromadb/chroma:0.5.23`（有 arm64 镜像），不要用 `latest` |

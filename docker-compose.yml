@@ -16,7 +16,9 @@
 # .env 里的 CHROMA_PORT 必须与此处一致（8080）。
 # ============================================================
 
-version: "3.8"
+# openEuler 20.03 自带仓库的 docker-compose 是 1.22（只支持到 3.7），
+# 因此这里用 3.7；v2 版 compose 同样兼容。
+version: "3.7"
 
 services:
   # ---- 云端 MySQL ----
@@ -48,7 +50,9 @@ services:
 
   # ---- 云端 ChromaDB 向量库 ----
   chromadb:
-    image: chromadb/chroma:latest
+    # 固定版本：Docker Hub 上没有 latest 标签；0.5.23 与本地 chromadb 客户端一致，
+    # 且支持 linux/arm64（本机 ECS 是 aarch64），心跳接口为 /api/v1/heartbeat
+    image: chromadb/chroma:0.5.23
     container_name: diet-chromadb
     restart: always
     environment:
