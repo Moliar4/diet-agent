@@ -6,6 +6,7 @@ import { getLatestPlan } from '../api/plan'
 import { getUserProfile } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayExerciseLogs, getTodayMealLogs } from '../utils/dailyLog'
+import { exerciseEmoji } from '../utils/emoji'
 import StatTile from '../components/StatTile.vue'
 
 const router = useRouter()
@@ -233,7 +234,7 @@ onMounted(load)
 
         <div v-if="exerciseLogs.length" class="log-list">
           <div v-for="log in exerciseLogs" :key="log.id" class="log-row">
-            <span class="log-icon"><el-icon><Stopwatch /></el-icon></span>
+            <span class="log-icon">{{ exerciseEmoji(log.name) || '⏱️' }}</span>
             <div class="log-info">
               <strong>{{ log.name }}</strong>
               <small>{{ log.duration }}</small>

@@ -6,6 +6,7 @@ import { getLatestPlan } from '../api/plan'
 import { getUserProfile, updateUserProfile, getWeatherAdvice } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
+import { foodEmoji, mealEmoji } from '../utils/emoji'
 import StatTile from '../components/StatTile.vue'
 import CalorieRing from '../components/CalorieRing.vue'
 import MacroChart from '../components/MacroChart.vue'
@@ -252,9 +253,9 @@ onMounted(load)
 
         <div class="meal-list">
           <div v-for="meal in today?.meals || []" :key="meal.meal_type" class="meal-row">
-            <span class="meal-time">{{ meal.meal_type }}</span>
+            <span class="meal-time">{{ mealEmoji(meal.meal_type) }} {{ meal.meal_type }}</span>
             <div class="meal-body">
-              <div class="meal-name">{{ meal.dish_name }}</div>
+              <div class="meal-name">{{ foodEmoji(meal.dish_name) }} {{ meal.dish_name }}</div>
               <div class="meal-meta">
                 蛋白 {{ meal.protein }}g · 碳水 {{ meal.carbs }}g · 脂肪 {{ meal.fat }}g
               </div>

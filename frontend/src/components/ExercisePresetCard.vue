@@ -1,5 +1,7 @@
 <script setup>
 import { computed } from 'vue'
+import { getExerciseVideo, bilibiliSrc, MOOC_COURSE_URL } from '../constants/exerciseVideos'
+import { exerciseEmoji } from '../utils/emoji'
 
 const props = defineProps({
   preset: { type: Object, required: true },
@@ -46,7 +48,7 @@ function updateAmount(value) {
     @keydown.space.prevent="toggle"
   >
     <div class="ex-top">
-      <span class="ex-name">{{ preset.name }}</span>
+      <span class="ex-name">{{ exerciseEmoji(preset.name) || '🏃' }} {{ preset.name }}</span>
       <span v-if="isSaved" class="ex-flag saved">已记录</span>
       <span v-else-if="isSelected" class="ex-flag">✓</span>
     </div>
