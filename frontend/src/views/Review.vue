@@ -6,6 +6,7 @@ import { getLatestPlan } from '../api/plan'
 import { getUserProfile } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayExerciseLogs, getTodayMealLogs } from '../utils/dailyLog'
+import { RICE_BOWL_GRAMS, RICE_BOWL_KCAL } from '../utils/portionUnits'
 import StatTile from '../components/StatTile.vue'
 
 const router = useRouter()
@@ -65,6 +66,20 @@ const totalBurn = computed(() => workoutBurn.value)
 const available = computed(() => target.value + totalBurn.value)
 const balance = computed(() => available.value - consumed.value)
 const isDeficit = computed(() => balance.value >= 0)
+
+// 把结余/盈余折算成「几碗米饭」，给数字一个可感知的参照。
+// 一碗按知识库口径 150g ≈ 174 kcal；不足 0.1 碗不显示，≥10 碗取整。
+const riceBowlsText = computed(() => {
+  const bowls = Math.abs(balance.value) / RICE_BOWL_KCAL
+  if (bowls < 0.1) return ''
+  if (bowls >= 10) return String(Math.round(bowls))
+  return bowls.toFixed(1)
+})
+
+const riceHintLabel = computed(() =>
+  isDeficit.value ? '这笔余量' : '这顿超出的量'
+)
+
 const usedRatio = computed(() =>
   Math.min(100, Math.round((consumed.value / Math.max(available.value, 1)) * 100))
 )
@@ -140,6 +155,16 @@ onMounted(load)
         <p v-else>
           饮食摄入 {{ consumed.toLocaleString() }} kcal，比可用额度多
           <b>{{ Math.abs(balance).toLocaleString() }} kcal</b>。选一项运动，或微调明天即可。
+        </p>
+
+        <p
+          v-if="riceBowlsText"
+          class="rice-hint"
+          :title="`按一拳头米饭约 ${RICE_BOWL_GRAMS}g ≈ ${RICE_BOWL_KCAL} kcal 折算`"
+        >
+          <span class="rice-hint-label">{{ riceHintLabel }}</span>
+          约等于 <b>{{ riceBowlsText }}</b> 碗米饭
+          <span class="rice-hint-sub">（一碗 {{ RICE_BOWL_GRAMS }}g / {{ RICE_BOWL_KCAL }} kcal）</span>
         </p>
       </div>
 
@@ -297,6 +322,40 @@ onMounted(load)
   font-size: 11px;
   letter-spacing: .14em;
   color: var(--muted);
+}
+
+/* 结余/盈余折算成「几碗米饭」，给数字一个可感知的参照 */
+.rice-hint {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 157, 110, .09);
+  font-size: 12px;
+  color: var(--primary-ink);
+}
+
+.rice-hint b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rice-hint-label {
+  margin-right: 2px;
+  color: var(--muted);
+}
+
+.rice-hint-sub {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.review-hero.surplus .rice-hint {
+  background: rgba(196, 106, 9, .1);
+  color: var(--warn);
 }
 
 .hero-copy h2 {
