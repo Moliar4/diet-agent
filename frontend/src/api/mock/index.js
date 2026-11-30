@@ -290,7 +290,6 @@ function analyze(config) {
   const exercises = isOver
     ? [
         { id: 1, name: '慢跑', duration: '30分钟', calories_burn: 200 },
-        { id: 2, name: '开合跳', duration: '100个', calories_burn: 180 },
         { id: 3, name: '快走', duration: '40分钟', calories_burn: 150 }
       ]
     : []

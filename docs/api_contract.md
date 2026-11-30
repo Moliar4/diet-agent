@@ -215,12 +215,6 @@
             "name": "慢跑",
             "duration": "30分钟",
             "calories_burn": 200
-          },
-          {
-            "id": 2,
-            "name": "开合跳",
-            "duration": "100个",
-            "calories_burn": 200
           }
         ]
       }

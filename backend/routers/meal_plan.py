@@ -161,5 +161,8 @@ async def latest_plan_legacy(
         .first()
     )
     if not plan:
-        plan = await _create_plan(db, current_user_id)
+        # 不在 GET 里同步触发生成：LLM 生成一整周食谱可能耗时 1 分钟以上，
+        # 会把这个 GET 卡死，前端整页 loading 假死。返回空数据，
+        # 由前端展示空状态并引导用户显式调用 POST /api/plan/generate。
+        return ok(None)
     return ok(_legacy_payload(plan))

@@ -107,7 +107,7 @@ async function save() {
         <div class="switch-row">
           <div class="switch-copy">
             <strong>膝盖有旧伤或不适</strong>
-            <p>开启后，会过滤跑步、开合跳等高冲击运动。</p>
+            <p>开启后，会过滤跑步、跳绳等高冲击运动。</p>
           </div>
           <el-switch v-model="form.knee_injury" />
         </div>

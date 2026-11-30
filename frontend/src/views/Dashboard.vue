@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getLatestPlan } from '../api/plan'
+import { getLatestPlan, generatePlan } from '../api/plan'
 import { getUserProfile, updateUserProfile, getWeatherAdvice } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
@@ -33,6 +33,7 @@ const router = useRouter()
 
 const loading = ref(true)
 const savingWeight = ref(false)
+const generatingPlan = ref(false)
 const plan = ref(null)
 const weight = ref(loadWeight())
 const mealLogs = ref([])
@@ -187,6 +188,19 @@ async function handleSaveWeight(values) {
   }
 }
 
+async function handleGeneratePlan() {
+  if (generatingPlan.value) return
+  generatingPlan.value = true
+  try {
+    plan.value = await generatePlan()
+    ElMessage.success('一周食谱已生成')
+  } catch (error) {
+    ElMessage.error(error.message || '生成失败，请稍后再试')
+  } finally {
+    generatingPlan.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -276,7 +290,7 @@ onMounted(load)
           <span class="card-sub">{{ today?.day || '—' }}</span>
         </div>
 
-        <div class="meal-list">
+        <div v-if="today" class="meal-list">
           <div v-for="meal in today?.meals || []" :key="meal.meal_type" class="meal-row">
             <span class="meal-time">{{ mealEmoji(meal.meal_type) }} {{ meal.meal_type }}</span>
             <div class="meal-body">
@@ -287,6 +301,16 @@ onMounted(load)
             </div>
             <span class="meal-kcal">{{ meal.calories }}<small>kcal</small></span>
           </div>
+        </div>
+        <div v-else class="plan-empty">
+          <p>还没有本周食谱。生成一份按你的体征定制的 AI 周食谱，约需 1–2 分钟。</p>
+          <el-button
+            type="primary"
+            :loading="generatingPlan"
+            @click="handleGeneratePlan"
+          >
+            {{ generatingPlan ? 'AI 生成中，请耐心等待…' : '生成一周食谱' }}
+          </el-button>
         </div>
 
         <div class="meal-foot">
@@ -439,6 +463,21 @@ onMounted(load)
 .meal-list {
   padding: 8px 22px 0;
 }
+
+.plan-empty {
+  margin: 14px 22px 4px;
+  padding: 26px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.plan-empty p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
 
 .meal-row {
   display: flex;
