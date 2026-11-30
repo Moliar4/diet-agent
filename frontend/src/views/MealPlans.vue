@@ -141,7 +141,7 @@ onMounted(load)
 
           <span class="plan-main">
             <span class="plan-head">
-              <strong>🍱 {{ plan.title }}</strong>
+              <strong><span class="emoji">🍱</span> {{ plan.title }}</strong>
               <span class="plan-when" :class="{ today: plan.today }">
                 {{ plan.relative }}
               </span>
