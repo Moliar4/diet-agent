@@ -2,7 +2,6 @@
 //
 // 来源与合规说明：
 // - B 站视频走官方 iframe 嵌入播放器（player.bilibili.com），不做下载搬运
-// - 开合跳用 Pexels 免费可商用示范视频（自托管于 /videos/exercises/）
 // - 训练方法体系参考：浙江大学中国大学 MOOC《体能》
 //   （https://www.icourse163.org/learn/ZJU-1463177163），课件页仅作跳转引用
 const MOOC_BASE =
@@ -23,13 +22,6 @@ export const EXERCISE_VIDEOS = {
     title: '正确跑姿教学（奥运竞走冠军 王丽萍）',
     moocUrl: mooc(1252140014),
     moocLabel: '跑步运动 · 第 3 章',
-  },
-  开合跳: {
-    type: 'file',
-    src: '/videos/exercises/jumping-jacks.mp4',
-    title: '开合跳标准示范',
-    moocUrl: mooc(1252140017),
-    moocLabel: '跳跃运动 · 第 4 章',
   },
   快走: {
     type: 'bilibili',
