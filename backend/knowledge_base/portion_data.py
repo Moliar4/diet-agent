@@ -12,8 +12,8 @@ FOOD_PORTIONS = [
     # ---- 主食类 ----
     {
         "food_name": "米饭",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的米饭",
+        "visual_unit": "碗",
+        "unit_label": "一小碗米饭",
         "gram_weight": 150,
         "calories": 174,
         "protein": 3.8,
@@ -24,8 +24,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "糙米饭",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的糙米饭",
+        "visual_unit": "碗",
+        "unit_label": "一小碗糙米饭",
         "gram_weight": 150,
         "calories": 165,
         "protein": 4.5,
@@ -36,8 +36,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "杂粮饭",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的杂粮饭",
+        "visual_unit": "碗",
+        "unit_label": "一小碗杂粮饭",
         "gram_weight": 150,
         "calories": 170,
         "protein": 4.2,
@@ -48,8 +48,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "面条",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的熟面条",
+        "visual_unit": "碗",
+        "unit_label": "一碗熟面条",
         "gram_weight": 180,
         "calories": 250,
         "protein": 7.2,
@@ -74,8 +74,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "全麦面包",
-        "visual_unit": "掌心",
-        "unit_label": "一片掌心大小的全麦面包",
+        "visual_unit": "片",
+        "unit_label": "一片全麦面包",
         "gram_weight": 35,
         "calories": 90,
         "protein": 3.2,
@@ -98,8 +98,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "紫薯",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的紫薯",
+        "visual_unit": "个",
+        "unit_label": "一个紫薯",
         "gram_weight": 130,
         "calories": 130,
         "protein": 2.6,
@@ -110,8 +110,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "藜麦饭",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的藜麦饭",
+        "visual_unit": "碗",
+        "unit_label": "一小碗藜麦饭",
         "gram_weight": 150,
         "calories": 180,
         "protein": 6.6,
@@ -122,8 +122,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "荞麦面",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的荞麦面",
+        "visual_unit": "碗",
+        "unit_label": "一碗荞麦面",
         "gram_weight": 180,
         "calories": 235,
         "protein": 8.1,
@@ -136,8 +136,8 @@ FOOD_PORTIONS = [
     # ---- 蛋白质类 ----
     {
         "food_name": "鸡胸肉",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的鸡胸肉",
+        "visual_unit": "块",
+        "unit_label": "一块鸡胸肉",
         "gram_weight": 100,
         "calories": 143,
         "protein": 21.5,
@@ -148,8 +148,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "瘦肉",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的瘦肉",
+        "visual_unit": "块",
+        "unit_label": "一块瘦肉",
         "gram_weight": 100,
         "calories": 143,
         "protein": 20.3,
@@ -160,8 +160,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "牛腩",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的牛腩",
+        "visual_unit": "块",
+        "unit_label": "一块牛腩",
         "gram_weight": 100,
         "calories": 250,
         "protein": 17.1,
@@ -172,8 +172,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "鱼肉",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的鱼肉",
+        "visual_unit": "块",
+        "unit_label": "一块鱼肉",
         "gram_weight": 100,
         "calories": 120,
         "protein": 18.0,
@@ -184,10 +184,11 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "虾",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的虾仁",
-        "gram_weight": 80,
-        "calories": 80,
+        "visual_unit": "只",
+        "unit_label": "一只虾",
+        # 按只数：中等大小的虾带壳约 12g/只，所以一份 150g 大约是 12–13 只
+        "gram_weight": 12,
+        "calories": 10,
         "protein": 16.0,
         "carbs": 1.0,
         "fat": 0.6,
@@ -208,8 +209,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "豆腐",
-        "visual_unit": "掌心",
-        "unit_label": "一块掌心大小的豆腐",
+        "visual_unit": "块",
+        "unit_label": "一块豆腐",
         # 一份按 150g 记：食谱生成器（INGREDIENT_RULES）默认也是 150g，
         # 原来写 100g/81kcal，导致 150g 的豆腐被折算成「2.3 份掌心」。
         "gram_weight": 150,
@@ -246,8 +247,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "无糖酸奶",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的无糖酸奶",
+        "visual_unit": "杯",
+        "unit_label": "一杯无糖酸奶",
         "gram_weight": 150,
         "calories": 90,
         "protein": 6.0,
@@ -260,10 +261,10 @@ FOOD_PORTIONS = [
     # ---- 蔬菜类 ----
     {
         "food_name": "绿叶蔬菜",
-        "visual_unit": "捧",
-        "unit_label": "一捧绿叶蔬菜（双手合捧）",
-        "gram_weight": 100,
-        "calories": 25,
+        "visual_unit": "盘",
+        "unit_label": "一盘绿叶菜",
+        "gram_weight": 200,
+        "calories": 50,
         "protein": 2.0,
         "carbs": 3.5,
         "fat": 0.3,
@@ -272,10 +273,10 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "西兰花",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的西兰花",
-        "gram_weight": 100,
-        "calories": 34,
+        "visual_unit": "颗",
+        "unit_label": "一颗西兰花",
+        "gram_weight": 300,
+        "calories": 102,
         "protein": 4.1,
         "carbs": 4.3,
         "fat": 0.6,
@@ -284,8 +285,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "番茄",
-        "visual_unit": "拳头",
-        "unit_label": "一拳头大小的番茄",
+        "visual_unit": "个",
+        "unit_label": "一个番茄",
         "gram_weight": 150,
         "calories": 27,
         "protein": 1.5,
@@ -308,10 +309,10 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "菠菜",
-        "visual_unit": "捧",
-        "unit_label": "一捧菠菜",
-        "gram_weight": 100,
-        "calories": 24,
+        "visual_unit": "盘",
+        "unit_label": "一盘菠菜",
+        "gram_weight": 200,
+        "calories": 48,
         "protein": 2.6,
         "carbs": 2.8,
         "fat": 0.3,
@@ -322,8 +323,8 @@ FOOD_PORTIONS = [
     # ---- 水果类 ----
     {
         "food_name": "苹果",
-        "visual_unit": "拳头",
-        "unit_label": "一个拳头大小的苹果",
+        "visual_unit": "个",
+        "unit_label": "一个苹果",
         "gram_weight": 200,
         "calories": 104,
         "protein": 0.4,
@@ -372,9 +373,9 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "牛油果",
-        "visual_unit": "拳头",
-        "unit_label": "半个拳头大小的牛油果",
-        "gram_weight": 80,
+        "visual_unit": "个",
+        "unit_label": "一个牛油果",
+        "gram_weight": 160,
         "calories": 128,
         "protein": 1.6,
         "carbs": 6.4,
@@ -434,8 +435,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "鸡腿",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的鸡腿",
+        "visual_unit": "个",
+        "unit_label": "一个鸡腿",
         "gram_weight": 100,
         "calories": 150,
         "category": "蛋白质",
@@ -443,8 +444,8 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "牛肉",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的牛肉",
+        "visual_unit": "块",
+        "unit_label": "一块牛肉",
         "gram_weight": 100,
         "calories": 250,
         "category": "蛋白质",
@@ -452,26 +453,26 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "龙利鱼",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的龙利鱼",
-        "gram_weight": 100,
-        "calories": 90,
+        "visual_unit": "块",
+        "unit_label": "一块龙利鱼",
+        "gram_weight": 150,
+        "calories": 135,
         "category": "蛋白质",
         "icon": "fish",
     },
     {
         "food_name": "鲈鱼",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的鲈鱼",
-        "gram_weight": 100,
-        "calories": 105,
+        "visual_unit": "块",
+        "unit_label": "一块鲈鱼",
+        "gram_weight": 150,
+        "calories": 158,
         "category": "蛋白质",
         "icon": "fish",
     },
     {
         "food_name": "三文鱼",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的三文鱼",
+        "visual_unit": "块",
+        "unit_label": "一块三文鱼",
         "gram_weight": 100,
         "calories": 208,
         "category": "蛋白质",
@@ -479,10 +480,10 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "肉丸",
-        "visual_unit": "掌心",
-        "unit_label": "一个掌心大小的肉丸",
-        "gram_weight": 100,
-        "calories": 200,
+        "visual_unit": "个",
+        "unit_label": "一个肉丸",
+        "gram_weight": 30,
+        "calories": 60,
         "category": "蛋白质",
         "icon": "meat",
     },
@@ -515,10 +516,10 @@ FOOD_PORTIONS = [
     },
     {
         "food_name": "油麦菜",
-        "visual_unit": "捧",
-        "unit_label": "一捧油麦菜",
-        "gram_weight": 100,
-        "calories": 15,
+        "visual_unit": "盘",
+        "unit_label": "一盘油麦菜",
+        "gram_weight": 200,
+        "calories": 30,
         "category": "蔬菜",
         "icon": "vegetable",
     },
@@ -527,17 +528,19 @@ FOOD_PORTIONS = [
 
 # 视觉单位说明（给前端展示用）
 VISUAL_UNITS = {
-    "拳头": "握拳的大小，适合估算米饭、水果、薯类、大个蔬菜（番茄、西兰花）",
-    "掌心": "手掌（不含手指）的大小和厚度，适合估算肉、鱼、虾、豆腐",
-    "捧": "双手合拢捧起的量，只用于叶菜（菠菜、青菜、生菜、油麦菜）",
-    "把": "单手抓一把的量，适合菌菇、木耳、芦笋、坚果、干燕麦",
-    "块": "切成一块的量，适合冬瓜、南瓜、萝卜这类块状蔬菜",
-    "个": "单个食物，如鸡蛋、包子",
-    "杯": "一杯约 250 ml，适合牛奶、豆浆",
-    "片": "一片的量，如面包、吐司",
-    "根": "一根的量，如玉米、香蕉、黄瓜",
-    "碗": "一小碗约 250–300 ml，适合粥、汤",
-    "勺": "一汤匙约 10 g，适合食用油、酱料",
+    "碗": "一小碗约 150g（米饭、面条、粥、汤）",
+    "盘": "一盘约 150–200g（叶菜这类整盘上桌的）",
+    "只": "按只数，如虾（中等大小带壳约 12g/只）",
+    "颗": "一整颗，如西兰花（约 300g）",
+    "个": "单个食物，如鸡蛋、鸡腿、番茄、苹果",
+    "块": "切成一块，如鸡胸肉、鱼柳、豆腐、冬瓜",
+    "把": "单手抓一把，如菌菇、木耳、芦笋、坚果、干燕麦",
+    "杯": "一杯约 250 ml，如牛奶、豆浆、酸奶",
+    "片": "一片，如面包、吐司",
+    "根": "一根，如玉米、香蕉、黄瓜",
+    "勺": "一汤匙约 10 g，如食用油",
+    "拳头": "握拳的大小，适合薯类等不方便按个数的食物",
+    "捧": "双手合拢捧起的量，适合坚果、莓类这类散装小颗粒",
 }
 
 
@@ -576,17 +579,18 @@ ALIASES = {
     "白饭": "米饭",
 }
 
-# 库里没有的食物，按菜名关键词猜一个视觉单位（宁可给粗略类比，也不回退成克数）
 # 库里没有的食物，按菜名关键词猜一个视觉单位（宁可给粗略类比，也不回退成克数）。
 # 顺序即优先级：具体词在前，单字泛词在后，否则「西瓜」会被「瓜」抢走。
 _UNIT_HINTS = [
-    (("饭", "面", "粉", "粥", "薯", "玉米", "包", "馒头", "饼", "吐司", "麦片", "土豆"), "拳头", 150),
-    (("果", "莓", "蕉", "橙", "梨", "桃", "葡萄", "西瓜"), "拳头", 150),
+    (("蛋",), "个", 50),
+    (("饭", "面", "粉", "粥", "薯", "玉米", "包", "馒头", "饼", "吐司", "麦片", "土豆"), "碗", 150),
+    (("果", "莓", "蕉", "橙", "梨", "桃", "葡萄", "西瓜"), "个", 150),
     (("黄瓜", "胡萝卜", "茄子", "丝瓜", "西葫芦"), "根", 150),
+    (("虾", "虾仁", "蟹"), "只", 12),
     (("瓜",), "块", 100),
     (("菇", "菌", "木耳", "笋", "豆角", "韭菜"), "把", 100),
-    (("鱼", "虾", "蟹", "肉", "鸡", "鸭", "牛", "羊", "蛋", "豆腐", "排", "丸"), "掌心", 100),
-    (("菜", "豆芽", "海带"), "捧", 100),
+    (("鱼", "虾", "蟹", "肉", "鸡", "鸭", "牛", "羊", "豆腐", "排", "丸"), "块", 100),
+    (("菜", "豆芽", "海带"), "盘", 200),
     (("奶", "浆", "汤", "汁", "羹"), "杯", 250),
     (("坚果", "花生", "核桃", "杏仁", "瓜子"), "把", 15),
 ]
@@ -637,9 +641,23 @@ def _guess_unit(food_name: str):
     return "", 0
 
 
-def _format_amount(ratio: float) -> str:
-    """把 0.67 这类系数收敛到 0.5 的整数倍，最多 3 份。"""
-    return f"{min(3.0, max(0.5, round(ratio * 2) / 2)):g}"
+# 体积类单位：一份最多按 3 份表达（再多就该换单位了）
+_BULK_UNITS = ("拳头", "掌心", "捧", "把", "块", "盘", "碗", "颗")
+
+
+def _format_amount(ratio: float, unit: str = "") -> str:
+    """把系数收敛成可读数字。
+
+    - 体积类（拳头/盘/碗/块…）：最多到 3 份，保留 0.5 档；
+    - 计数类（只/个/片/根/杯）：可以到几十，超过 10 直接取整。
+      虾这类按只数的食材，29 只不该被截成 3 只。
+    """
+    if unit in _BULK_UNITS:
+        return f"{min(3.0, max(0.5, round(ratio * 2) / 2)):g}"
+    value = max(0.5, round(ratio * 2) / 2)
+    if value >= 10:
+        return str(int(round(value)))
+    return f"{value:g}"
 
 
 _CN_COUNT = {"0.5": "半", "1": "一", "1.5": "一", "2": "两", "2.5": "两", "3": "三"}
@@ -677,6 +695,8 @@ UNIT_KEYS = {
     "块": "chunk",
     "根": "root",
     "碗": "bowl",
+    "盘": "plate",
+    "只": "count",
     "杯": "cup",
     "勺": "spoon",
 }
@@ -713,10 +733,13 @@ def portion_detail(food_name: str, grams=None, calories=None) -> dict:
         unit = entry["visual_unit"]
         # 别名（大米→米饭、糙米→糙米饭）用库里的标准名，读起来才顺
         display = entry["food_name"] if name in ALIASES else name
-        if display == entry["food_name"] and 0.85 <= ratio <= 1.15:
+        # 装盘/装碗类的量词碰到极少量时，说「少量」比「半盘」自然
+        if unit in ("盘", "碗", "颗") and ratio < 0.35:
+            text = f"少量{display}"
+        elif display == entry["food_name"] and 0.85 <= ratio <= 1.15:
             text = entry["unit_label"]
         else:
-            amount = _format_amount(ratio)
+            amount = _format_amount(ratio, unit)
             if unit in _SIZED_UNITS:
                 text = f"约 {amount} {unit}大小的{display}"
             else:
@@ -726,7 +749,7 @@ def portion_detail(food_name: str, grams=None, calories=None) -> dict:
     unit, default_weight = _guess_unit(name)
     if not unit:
         return {"text": "", "unit": "", "unit_key": None}
-    amount = _format_amount(grams_value / default_weight) if grams_value > 0 and default_weight else "1"
+    amount = _format_amount(grams_value / default_weight, unit) if grams_value > 0 and default_weight else "1"
     if unit in _SIZED_UNITS:
         text = f"约 {amount} {unit}大小的{name}"
     else:

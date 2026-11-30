@@ -9,6 +9,8 @@ export const UNIT_META = {
   chunk: { char: '块', name: '块', short: '块' },
   root: { char: '根', name: '根', short: '根' },
   bowl: { char: '碗', name: '碗', short: '碗' },
+  plate: { char: '盘', name: '盘', short: '盘' },
+  count: { char: '只', name: '只', short: '只' },
   cup: { char: '杯', name: '杯', short: '杯' },
   spoon: { char: '勺', name: '勺', short: '勺' }
 }

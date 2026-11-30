@@ -28,27 +28,38 @@ from .routers import agent, auth, chat, health, meal_plan, portions, preferences
 
 
 def _seed_knowledge(db: Session) -> None:
-    """按标题幂等写入知识库。
+    """按标题幂等写入知识库，并在内容变化时同步更新。
 
-    新增的知识条目（分量/营养表/运动/菜系/疾病宜忌）能补进已有数据库，
-    不需要删表重灌。
+    - 新条目：存量库启动即补齐（分量/营养表/运动/菜系/疾病宜忌）
+    - 老条目：标题不变但正文被修正过（比如量词从「一拳头米饭」改成「一小碗米饭」），
+      按内容比对后覆盖，避免库里留着旧文案
     """
-    existing = {title for (title,) in db.query(NutritionKnowledge.title).all()}
-    added = 0
+    existing = {row.title: row for row in db.query(NutritionKnowledge).all()}
+    changed = 0
     for doc in KNOWLEDGE_DOCS:
-        if doc["title"] in existing:
-            continue
-        db.add(
-            NutritionKnowledge(
-                category=doc["category"],
-                title=doc["title"],
-                content=doc["content"],
-                tags=doc["tags"],
-                source="内置营养知识库",
+        row = existing.get(doc["title"])
+        if row is None:
+            db.add(
+                NutritionKnowledge(
+                    category=doc["category"],
+                    title=doc["title"],
+                    content=doc["content"],
+                    tags=doc["tags"],
+                    source="内置营养知识库",
+                )
             )
-        )
-        added += 1
-    if added:
+            changed += 1
+            continue
+        if (
+            row.category != doc["category"]
+            or row.content != doc["content"]
+            or list(row.tags or []) != list(doc["tags"])
+        ):
+            row.category = doc["category"]
+            row.content = doc["content"]
+            row.tags = doc["tags"]
+            changed += 1
+    if changed:
         db.commit()
 
 
