@@ -7,7 +7,7 @@
 from typing import Dict, List
 
 # kcal_per_unit 来自原有「时长 + 消耗」数据的反推：
-#   慢跑 200/30、开合跳 180/100、快走 150/40、游泳 220/30、上肢训练 120/20。
+#   慢跑 200/30、快走 150/40、游泳 220/30、上肢训练 120/20。
 EXERCISE_PRESETS: List[Dict[str, object]] = [
     {
         "id": 1,
@@ -18,18 +18,6 @@ EXERCISE_PRESETS: List[Dict[str, object]] = [
         "max_amount": 90,
         "step": 5,
         "kcal_per_unit": 6.67,
-        "note": "",
-        "high_impact": True,
-    },
-    {
-        "id": 2,
-        "name": "开合跳",
-        "unit": "个",
-        "base_amount": 100,
-        "min_amount": 20,
-        "max_amount": 300,
-        "step": 20,
-        "kcal_per_unit": 1.8,
         "note": "",
         "high_impact": True,
     },

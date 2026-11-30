@@ -34,7 +34,13 @@
   --el-bg-color: #ffffff;
   --el-border-radius-base: 10px;
   --el-border-radius-small: 8px;
-  --el-font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --el-font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", system-ui, -apple-system, sans-serif;
+}
+
+/* emoji 专用字体栈：emoji 字体优先，避免被本地字体里的怪字形截胡 */
+.emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
+  font-style: normal;
 }
 
 * { box-sizing: border-box; }

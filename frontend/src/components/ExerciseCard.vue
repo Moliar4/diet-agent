@@ -1,4 +1,6 @@
 <script setup>
+import { exerciseEmoji } from '../utils/emoji'
+
 defineProps({
   options: {
     type: Array,
@@ -30,7 +32,7 @@ function select(option) {
       @click="select(option)"
     >
       <span v-if="modelValue === option.id" class="ex-check">✓</span>
-      <span class="ex-name">{{ option.name }}</span>
+      <span class="ex-name">{{ exerciseEmoji(option.name) || '🏃' }} {{ option.name }}</span>
       <span class="ex-meta">{{ option.duration }}</span>
       <span class="ex-kcal">消耗 {{ option.calories_burn }} kcal</span>
     </button>

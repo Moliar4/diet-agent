@@ -56,11 +56,12 @@ export function relativeTime(value) {
 
 export function dateBadge(value) {
   const date = parseServerDate(value)
-  if (!date) return { day: '--', month: '未知', weekday: '' }
+  if (!date) return { day: '--', month: '未知', weekday: '', time: '--:--' }
   return {
     day: pad(date.getDate()),
     month: `${date.getMonth() + 1}月`,
-    weekday: WEEKDAYS[date.getDay()]
+    weekday: WEEKDAYS[date.getDay()],
+    time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
   }
 }
 

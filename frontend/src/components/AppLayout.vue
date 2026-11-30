@@ -46,7 +46,7 @@ async function handleLogout() {
       <router-link to="/dashboard" class="side-brand">
         <img class="brand-logo" :src="logo" alt="diet-agent logo" />
         <span class="brand-text">
-          <span class="brand-name">diet-agent</span>
+          <span class="brand-name">轻衡</span>
           <span class="brand-sub">饮食规划助手</span>
         </span>
       </router-link>

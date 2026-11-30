@@ -2,10 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getLatestPlan } from '../api/plan'
+import { getLatestPlan, generatePlan } from '../api/plan'
 import { getUserProfile, updateUserProfile, getWeatherAdvice } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
+import { foodEmoji, mealEmoji } from '../utils/emoji'
 import StatTile from '../components/StatTile.vue'
 import CalorieRing from '../components/CalorieRing.vue'
 import MacroChart from '../components/MacroChart.vue'
@@ -32,6 +33,7 @@ const router = useRouter()
 
 const loading = ref(true)
 const savingWeight = ref(false)
+const generatingPlan = ref(false)
 const plan = ref(null)
 const weight = ref(loadWeight())
 const mealLogs = ref([])
@@ -186,6 +188,19 @@ async function handleSaveWeight(values) {
   }
 }
 
+async function handleGeneratePlan() {
+  if (generatingPlan.value) return
+  generatingPlan.value = true
+  try {
+    plan.value = await generatePlan()
+    ElMessage.success('一周食谱已生成')
+  } catch (error) {
+    ElMessage.error(error.message || '生成失败，请稍后再试')
+  } finally {
+    generatingPlan.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -260,7 +275,7 @@ onMounted(load)
     <section class="grid-2">
       <div class="card">
         <div class="card-head">
-          <h3 class="card-title">热量与营养</h3>
+          <h3 class="card-title">🔥 热量与营养</h3>
           <span class="card-sub">今日 · 实时汇总</span>
         </div>
         <div class="chart-body">
@@ -275,17 +290,27 @@ onMounted(load)
           <span class="card-sub">{{ today?.day || '—' }}</span>
         </div>
 
-        <div class="meal-list">
+        <div v-if="today" class="meal-list">
           <div v-for="meal in today?.meals || []" :key="meal.meal_type" class="meal-row">
-            <span class="meal-time">{{ meal.meal_type }}</span>
+            <span class="meal-time">{{ mealEmoji(meal.meal_type) }} {{ meal.meal_type }}</span>
             <div class="meal-body">
-              <div class="meal-name">{{ meal.dish_name }}</div>
+              <div class="meal-name">{{ foodEmoji(meal.dish_name) }} {{ meal.dish_name }}</div>
               <div class="meal-meta">
                 蛋白 {{ meal.protein }}g · 碳水 {{ meal.carbs }}g · 脂肪 {{ meal.fat }}g
               </div>
             </div>
             <span class="meal-kcal">{{ meal.calories }}<small>kcal</small></span>
           </div>
+        </div>
+        <div v-else class="plan-empty">
+          <p>还没有本周食谱。生成一份按你的体征定制的 AI 周食谱，约需 1–2 分钟。</p>
+          <el-button
+            type="primary"
+            :loading="generatingPlan"
+            @click="handleGeneratePlan"
+          >
+            {{ generatingPlan ? 'AI 生成中，请耐心等待…' : '生成一周食谱' }}
+          </el-button>
         </div>
 
         <div class="meal-foot">
@@ -439,6 +464,21 @@ onMounted(load)
   padding: 8px 22px 0;
 }
 
+.plan-empty {
+  margin: 14px 22px 4px;
+  padding: 26px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.plan-empty p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+
 .meal-row {
   display: flex;
   align-items: center;
@@ -452,8 +492,9 @@ onMounted(load)
 }
 
 .meal-time {
-  width: 34px;
+  width: 52px;
   flex: none;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--muted);
 }

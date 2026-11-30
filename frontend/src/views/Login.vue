@@ -51,7 +51,7 @@ async function submit() {
   <div class="auth-page">
     <div class="auth-shell">
       <section class="auth-brand">
-        <div class="brand-top"><img class="brand-logo" :src="logo" alt="" /> diet-agent</div>
+        <div class="brand-top"><img class="brand-logo" :src="logo" alt="" /> 轻衡</div>
 
         <div class="brand-copy">
           <h1>懂你的体检报告，<br />更懂你的中国胃。</h1>
@@ -67,7 +67,7 @@ async function submit() {
           <li><el-icon><Refresh /></el-icon><span>超标时推荐等价运动交换</span></li>
         </ul>
 
-        <div class="brand-foot">diet-agent · 数据融合课程项目</div>
+        <div class="brand-foot">轻衡 · 数据融合课程项目</div>
       </section>
 
       <section class="auth-form">

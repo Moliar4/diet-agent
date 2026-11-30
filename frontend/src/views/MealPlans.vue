@@ -135,13 +135,13 @@ onMounted(load)
           @keydown.space.prevent="openPlan(plan)"
         >
           <span class="plan-mark" :class="{ today: plan.today }" aria-hidden="true">
-            <b>{{ plan.badge.day }}</b>
-            <small>{{ plan.badge.month }} · {{ plan.badge.weekday }}</small>
+            <b>{{ plan.today ? '今天' : plan.badge.day }}</b>
+            <small>{{ plan.today ? plan.badge.time : `${plan.badge.month} · ${plan.badge.weekday}` }}</small>
           </span>
 
           <span class="plan-main">
             <span class="plan-head">
-              <strong>{{ plan.title }}</strong>
+              <strong><span class="emoji">🍱</span> {{ plan.title }}</strong>
               <span class="plan-when" :class="{ today: plan.today }">
                 {{ plan.relative }}
               </span>
