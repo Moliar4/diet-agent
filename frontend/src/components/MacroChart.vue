@@ -51,7 +51,20 @@ function render() {
         barWidth: 8,
         silent: true,
         data: targets,
-        itemStyle: { color: '#e7f1ec', borderRadius: 99 }
+        itemStyle: { color: '#e7f1ec', borderRadius: 99 },
+        // 数值标签挂在灰色目标轨道末端（整条轨道的右侧），避免压在轨道上
+        label: {
+          show: true,
+          position: 'right',
+          distance: 10,
+          fontSize: 11,
+          color: '#71847a',
+          formatter: (params) => {
+            const value = props.macros[params.dataIndex]?.value ?? 0
+            const target = props.macros[params.dataIndex]?.target ?? 0
+            return `${value} / ${target} g`
+          }
+        }
       },
       {
         type: 'bar',
@@ -62,17 +75,7 @@ function render() {
           value,
           itemStyle: { color: colors[index % colors.length], borderRadius: 99 }
         })),
-        label: {
-          show: true,
-          position: 'right',
-          distance: 10,
-          fontSize: 11,
-          color: '#71847a',
-          formatter: (params) => {
-            const target = props.macros[params.dataIndex]?.target ?? 0
-            return `${params.value} / ${target} g`
-          }
-        }
+        label: { show: false }
       }
     ]
   })
