@@ -37,6 +37,24 @@ npm run dev
 - 后端接口文档：http://localhost:8000/docs
 - 演示账号：`demo` / `demo123`
 
+### 一键启动（Windows）
+
+双击根目录的 `start.bat`：弹出两个窗口，分别运行后端（`datatask` conda 环境，端口 8000）和前端（端口 5173），然后访问 http://localhost:5173 。
+
+- 换环境或换电脑时，只改脚本里的 `PYTHON_EXE` 一行。
+- 脚本直接调用环境里的 `python.exe`，不使用 `conda activate`（新开的 cmd 窗口没有做过 `conda init`，会报错）。
+- 脚本是纯 ASCII 的批处理：cmd 在 UTF-8 代码页下解析含中文的批处理会错位，所以提示文字用英文。
+- 联调模式依赖 `frontend/.env.local`（`VITE_USE_MOCK=false`）。这个文件已被 git 忽略，新克隆的仓库需要自己建一份。
+
+### 后端直接托管前端（部署用，只开一个窗口）
+
+```bash
+cd frontend && npm run build      # 生成 frontend/dist
+cd .. && uvicorn backend.main:app --port 8000
+```
+
+访问 http://127.0.0.1:8000/ 就是页面。后端发现 `frontend/dist` 存在时会自动托管（`SERVE_FRONTEND=auto`）；`/dashboard` 这类前端路由会回退到 `index.html`，`/api`、`/docs` 和找不到的 `/assets/*` 仍是 404。只想开接口时，在 `backend/.env` 设置 `SERVE_FRONTEND=false`。
+
 前端联调真实后端时，在 `frontend/.env.local` 中写入 `VITE_USE_MOCK=false`，Vite 会把 `/api` 代理到 `http://localhost:8000`。
 
 > 不配置任何 Key 也能完整演示：食谱、问答、体检解读会走内置知识库与规则生成的确定性回退。

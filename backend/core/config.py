@@ -31,13 +31,40 @@ class Settings(BaseSettings):
     EMBEDDING_MODEL: str = "text-embedding-3-small"
     CHROMA_PERSIST_DIR: str = "./.chroma"
     CHROMA_COLLECTION_NAME: str = "nutrition_knowledge"
+    # 云端 ChromaDB：配置 CHROMA_HOST 后自动切换为远程连接模式
+    CHROMA_HOST: str = ""
+    CHROMA_PORT: int = 8000
     TOP_K: int = 5
 
     UPLOAD_MAX_MB: int = 10
 
+    # ---- OCR 配置（体检报告识别）----
+    # 可选：专用医疗检验单 OCR API（留空时优先用 PaddleOCR，再退回视觉大模型）
+    OCR_CLOUD_API_URL: str = ""
+    OCR_CLOUD_API_KEY: str = ""
+    # PaddleOCR 最低置信度阈值，低于此值判定为模糊图片
+    OCR_MIN_CONFIDENCE: float = 0.3
+
+    # ---- 具象化分量映射（食谱份量）----
+    # 是否在食谱中输出具象化描述（一拳头米饭、一个掌心鸡胸肉等）
+    PORTION_VISUAL_ENABLED: bool = True
+
+    # ---- 前端页面托管 ----
+    # auto：存在 frontend/dist（执行过 npm run build）就由后端直接托管前端页面
+    # true：强制托管（目录不存在时启动报错）
+    # false：不托管，根路径保持返回 JSON
+    SERVE_FRONTEND: str = "auto"
+
     @field_validator("LLM_API_KEY", "EMBEDDING_API_KEY", mode="before")
     @classmethod
     def treat_placeholder_as_empty(cls, value):
+        if isinstance(value, str) and value.strip().lower() in PLACEHOLDER_KEYS:
+            return ""
+        return value
+
+    @field_validator("OCR_CLOUD_API_KEY", mode="before")
+    @classmethod
+    def treat_ocr_placeholder_as_empty(cls, value):
         if isinstance(value, str) and value.strip().lower() in PLACEHOLDER_KEYS:
             return ""
         return value
