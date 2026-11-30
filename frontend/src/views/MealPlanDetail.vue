@@ -9,6 +9,7 @@ import { formatDateTime } from '../utils/datetime'
 import ExercisePresetCard from '../components/ExercisePresetCard.vue'
 import UnitBadge from '../components/UnitBadge.vue'
 import { describePortion } from '../utils/portionUnits'
+import { foodEmoji, mealEmoji } from '../utils/emoji'
 
 const route = useRoute()
 const router = useRouter()
@@ -376,7 +377,7 @@ onMounted(load)
             <div class="meal-sections">
               <section v-for="meal in day.meals" :key="meal.meal_type" class="meal-section">
                 <div class="meal-head">
-                  <h3>{{ meal.meal_type }}</h3>
+                  <h3><span class="meal-emoji">{{ mealEmoji(meal.meal_type) }}</span>{{ meal.meal_type }}</h3>
                   <span class="meal-hint">3 选 1，点击切换</span>
                 </div>
 
@@ -401,7 +402,7 @@ onMounted(load)
                       </span>
                     </span>
 
-                    <strong class="option-name">{{ option.dish_name }}</strong>
+                    <strong class="option-name">{{ foodEmoji(option.dish_name) }} {{ option.dish_name }}</strong>
                     <span v-if="option.portion_hint" class="option-portion">
                       {{ option.portion_hint }}
                     </span>
@@ -411,7 +412,7 @@ onMounted(load)
                         v-for="(item, itemIndex) in optionItems(option)"
                         :key="`${item.name}-${itemIndex}`"
                       >
-                        <span class="item-name">{{ item.name }}</span>
+                        <span class="item-name">{{ foodEmoji(item.name) }} {{ item.name }}</span>
                         <span
                           class="item-portion"
                           :title="item.grams ? `约 ${item.grams} g` : ''"
@@ -495,7 +496,7 @@ onMounted(load)
             <h4>{{ group.category }}</h4>
             <ul>
               <li v-for="(item, index) in group.items" :key="`${item.name}-${index}`">
-                <span>{{ item.name }}</span>
+                <span>{{ foodEmoji(item.name) }} {{ item.name }}</span>
                 <em>{{ item.amount }}</em>
               </li>
             </ul>
@@ -660,6 +661,10 @@ onMounted(load)
   flex-direction: column;
   gap: 22px;
   padding-top: 18px;
+}
+
+.meal-head h3 .meal-emoji {
+  margin-right: 6px;
 }
 
 .meal-head {
