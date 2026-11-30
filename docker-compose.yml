@@ -69,6 +69,33 @@ services:
       timeout: 5s
       retries: 5
 
+  # ---- 后端 + 前端（FastAPI 托管 frontend/dist）----
+  # 老师同学访问 http://113.44.128.140:8000 即完整网页
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: diet-backend
+    restart: always
+    depends_on:
+      - mysql
+      - chromadb
+    ports:
+      - "8000:8000"
+    environment:
+      # 容器网络内用服务名互访，不走公网、不受安全组 3306/8080 限制
+      DATABASE_URL: mysql+pymysql://diet_user:${MYSQL_PASSWORD:-diet_password_2026}@mysql:3306/diet_agent?charset=utf8mb4
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION_NAME: nutrition_knowledge
+      SERVE_FRONTEND: "true"
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://open.bigmodel.cn/api/paas/v4/}
+      LLM_MODEL: ${LLM_MODEL:-glm-4-flash}
+      VISION_MODEL: ${VISION_MODEL:-glm-4v-flash}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-prod}
+      CORS_ORIGINS: '["http://113.44.128.140:8000","http://localhost:8000"]'
+
 volumes:
   mysql_data:
   chroma_data:

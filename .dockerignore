@@ -1,0 +1,14 @@
+.git
+.github
+.workbuddy
+node_modules
+frontend/node_modules
+**/__pycache__
+**/*.pyc
+*.db
+.chroma
+.env
+.env.*
+!frontend/dist
+docs
+*.md
