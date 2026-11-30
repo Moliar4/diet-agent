@@ -275,7 +275,7 @@ onMounted(load)
     <section class="grid-2">
       <div class="card">
         <div class="card-head">
-          <h3 class="card-title">热量与营养</h3>
+          <h3 class="card-title">🔥 热量与营养</h3>
           <span class="card-sub">今日 · 实时汇总</span>
         </div>
         <div class="chart-body">
