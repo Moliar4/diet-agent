@@ -134,7 +134,7 @@ async function submit() {
   <div class="auth-page">
     <div class="auth-shell">
       <section class="auth-brand">
-        <div class="brand-top"><span class="dot"></span> diet-agent</div>
+        <div class="brand-top"><span class="dot"></span> 轻衡</div>
 
         <div class="brand-copy">
           <h1>先认识你，<br />再安排每一顿饭。</h1>
@@ -150,7 +150,7 @@ async function submit() {
           <li><el-icon><TrendCharts /></el-icon><span>手动记录当前与目标体重，进度一目了然</span></li>
         </ul>
 
-        <div class="brand-foot">diet-agent · 数据融合课程项目</div>
+        <div class="brand-foot">轻衡 · 数据融合课程项目</div>
       </section>
 
       <section class="auth-form">
