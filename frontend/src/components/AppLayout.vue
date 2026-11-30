@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '../stores/user'
+import logo from '../assets/logo.png'
 
 const route = useRoute()
 const router = useRouter()
@@ -43,7 +44,7 @@ async function handleLogout() {
   <div class="layout">
     <aside class="sidebar">
       <router-link to="/dashboard" class="side-brand">
-        <span class="brand-dot"></span>
+        <img class="brand-logo" :src="logo" alt="diet-agent logo" />
         <span class="brand-text">
           <span class="brand-name">diet-agent</span>
           <span class="brand-sub">饮食规划助手</span>
@@ -122,12 +123,11 @@ async function handleLogout() {
   padding: 4px 8px;
 }
 
-.brand-dot {
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--primary);
+.brand-logo {
+  width: 38px;
+  height: 38px;
   flex: none;
+  object-fit: contain;
 }
 
 .brand-text {
