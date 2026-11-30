@@ -76,6 +76,10 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: diet-backend
+    # Docker 18.09 的默认 seccomp 策略在 aarch64 上会拦截 Python 建线程所需的
+    # clone 调用，导致 can't start new thread（每个请求都 500）。放开即可。
+    security_opt:
+      - seccomp=unconfined
     # aarch64 上 uvloop 0.23 会 SIGTRAP 崩溃（退出码 133），
     # 用标准 asyncio 事件循环绕开，uvicorn[standard] 装了 uvloop 但不启用。
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --loop asyncio
