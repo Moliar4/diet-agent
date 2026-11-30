@@ -44,25 +44,45 @@ def _seed_knowledge(db: Session) -> None:
 
 
 def _seed_food_portions(db: Session) -> None:
-    """初始化具象化分量映射库。"""
-    if db.query(FoodPortion).count():
-        return
+    """初始化/更新具象化分量映射库。
+
+    按食物名幂等 upsert：老库已有 30 条时，改过的数值（如燕麦片、豆腐）和新增的
+    食物（鸡腿、鲈鱼等）也能补进去，不需要手工删表重灌。
+    """
+    existing = {item.food_name: item for item in db.query(FoodPortion).all()}
+    changed = 0
     for item in FOOD_PORTIONS:
-        db.add(
-            FoodPortion(
-                food_name=item["food_name"],
-                visual_unit=item["visual_unit"],
-                unit_label=item["unit_label"],
-                gram_weight=item["gram_weight"],
-                calories=item["calories"],
-                protein=item.get("protein"),
-                carbs=item.get("carbs"),
-                fat=item.get("fat"),
-                category=item["category"],
-                icon=item.get("icon"),
+        record = existing.get(item["food_name"])
+        if record is None:
+            db.add(
+                FoodPortion(
+                    food_name=item["food_name"],
+                    visual_unit=item["visual_unit"],
+                    unit_label=item["unit_label"],
+                    gram_weight=item["gram_weight"],
+                    calories=item["calories"],
+                    protein=item.get("protein"),
+                    carbs=item.get("carbs"),
+                    fat=item.get("fat"),
+                    category=item["category"],
+                    icon=item.get("icon"),
+                )
             )
-        )
-    db.commit()
+            changed += 1
+            continue
+        # 已有则同步字段，保证代码里的数据是唯一真值
+        record.visual_unit = item["visual_unit"]
+        record.unit_label = item["unit_label"]
+        record.gram_weight = item["gram_weight"]
+        record.calories = item["calories"]
+        record.protein = item.get("protein")
+        record.carbs = item.get("carbs")
+        record.fat = item.get("fat")
+        record.category = item["category"]
+        record.icon = item.get("icon")
+        changed += 1
+    if changed:
+        db.commit()
 
 
 def _save_plan(db: Session, user: User, report, pref, title: str) -> None:
