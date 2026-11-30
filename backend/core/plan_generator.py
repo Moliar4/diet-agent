@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from agent.food_portions import estimate_items
 
-from ..knowledge_base.portion_data import portion_hint_from_items
+from ..knowledge_base.portion_data import enrich_items, portion_hint_from_items
 from .rag_engine import detect_issues
 
 WEEK_DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -79,7 +79,7 @@ def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
     picked = []
     for offset in range(count):
         dish = pool[(start + offset) % len(pool)]
-        items = estimate_items(dish["dish_name"], dish["calories"])
+        items = enrich_items(estimate_items(dish["dish_name"], dish["calories"]))
         picked.append(
             {
                 "dish_name": dish["dish_name"],
@@ -269,8 +269,9 @@ def flatten_plan(plan_data: dict, nutrition_goals: dict) -> dict:
             if not options:
                 continue
             first = options[0]
-            items = first.get("items") or estimate_items(
-                first["dish_name"], first["calories"]
+            items = enrich_items(
+                first.get("items")
+                or estimate_items(first["dish_name"], first["calories"])
             )
             meals.append(
                 {

@@ -2,7 +2,7 @@ from typing import Optional
 
 from agent.food_portions import estimate_items
 
-from ..knowledge_base.portion_data import portion_hint_from_items
+from ..knowledge_base.portion_data import enrich_items, portion_hint_from_items
 from .models import HealthReport, MealPlan, TastePreference, User
 
 REPORT_FIELDS = [
@@ -107,6 +107,7 @@ def _enrich_days(days: list) -> list:
                 else:
                     calories = int(option.get("calories") or 0)
                     items = estimate_items(option.get("dish_name", ""), calories)
+                items = enrich_items(items)
                 options.append(
                     {
                         **option,

@@ -665,8 +665,33 @@ def portion_label(food_name: str, grams=None, calories=None) -> str:
     不随总热量缩放（同一份 100g 米饭可能对应 174 或 311 kcal），拿它反推份量会
     得到「0.5 拳头」这种偏小的结果。热量才是最终展示给用户的数，按它折算不会自相矛盾。
     """
+    return portion_detail(food_name, grams, calories)["text"]
+
+
+# 中文单位 → 前端徽标用的 key（portionUnits.js 的 UNIT_META）
+UNIT_KEYS = {
+    "拳头": "fist",
+    "掌心": "palm",
+    "捧": "handful",
+    "把": "bunch",
+    "块": "chunk",
+    "根": "root",
+    "碗": "bowl",
+    "杯": "cup",
+    "勺": "spoon",
+}
+
+
+def portion_detail(food_name: str, grams=None, calories=None) -> dict:
+    """返回 ``{"text": 具象化描述, "unit": 中文单位, "unit_key": 前端 key}``。
+
+    食谱详情接口会把它写进每个 item 的 ``portion_text`` / ``portion_unit``，
+    前端优先用这两个字段，取不到才退回自己的规则表（那张表覆盖不全，
+    菜肉包、饺子这类会显示成「约 120g」）。
+    """
     name = (food_name or "").strip()
     if not name:
+        return {"text": "", "unit": "", "unit_key": None}
         return ""
     try:
         grams_value = float(grams or 0)
@@ -685,23 +710,49 @@ def portion_label(food_name: str, grams=None, calories=None) -> str:
             ratio = grams_value / entry["gram_weight"]
         else:
             ratio = 1.0
+        unit = entry["visual_unit"]
         # 别名（大米→米饭、糙米→糙米饭）用库里的标准名，读起来才顺
         display = entry["food_name"] if name in ALIASES else name
         if display == entry["food_name"] and 0.85 <= ratio <= 1.15:
-            return entry["unit_label"]
-        unit = entry["visual_unit"]
-        amount = _format_amount(ratio)
-        if unit in _SIZED_UNITS:
-            return f"约 {amount} {unit}大小的{display}"
-        return f"约{_count_phrase(amount, unit)}{display}"
+            text = entry["unit_label"]
+        else:
+            amount = _format_amount(ratio)
+            if unit in _SIZED_UNITS:
+                text = f"约 {amount} {unit}大小的{display}"
+            else:
+                text = f"约{_count_phrase(amount, unit)}{display}"
+        return {"text": text, "unit": unit, "unit_key": UNIT_KEYS.get(unit)}
 
     unit, default_weight = _guess_unit(name)
     if not unit:
-        return ""
+        return {"text": "", "unit": "", "unit_key": None}
     amount = _format_amount(grams_value / default_weight) if grams_value > 0 and default_weight else "1"
     if unit in _SIZED_UNITS:
-        return f"约 {amount} {unit}大小的{name}"
-    return f"约{_count_phrase(amount, unit)}{name}"
+        text = f"约 {amount} {unit}大小的{name}"
+    else:
+        text = f"约{_count_phrase(amount, unit)}{name}"
+    return {"text": text, "unit": unit, "unit_key": UNIT_KEYS.get(unit)}
+
+
+def enrich_items(items) -> List[Dict[str, Any]]:
+    """给每个食材补上 ``portion_text`` / ``portion_unit``，前端直接展示。
+
+    覆盖「按 45 条知识库 → 别名 → 关键词兜底」三级，能命中就不再用克数；
+    真的认不出来时保持原样，前端会退回自己的规则。
+    """
+    enriched: List[Dict[str, Any]] = []
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        detail = portion_detail(
+            item.get("name"), item.get("grams"), item.get("calories")
+        )
+        merged = dict(item)
+        if detail["text"]:
+            merged["portion_text"] = detail["text"]
+            merged["portion_unit"] = detail["unit_key"]
+        enriched.append(merged)
+    return enriched
 
 
 def portion_hint_from_items(items) -> str:
