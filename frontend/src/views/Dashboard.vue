@@ -453,8 +453,9 @@ onMounted(load)
 }
 
 .meal-time {
-  width: 34px;
+  width: 52px;
   flex: none;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--muted);
 }
