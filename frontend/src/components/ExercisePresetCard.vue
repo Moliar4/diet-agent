@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { getExerciseVideo, bilibiliSrc, MOOC_COURSE_URL } from '../constants/exerciseVideos'
 
 const props = defineProps({
   preset: { type: Object, required: true },
@@ -8,6 +9,12 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle', 'update:amount'])
+
+const video = getExerciseVideo(props.preset.name)
+const videoVisible = ref(false)
+const videoSrc = computed(() =>
+  video?.type === 'bilibili' ? bilibiliSrc(video) : video?.src || ''
+)
 
 const isSelected = computed(() => Boolean(props.selection?.selected))
 const isSaved = computed(() => Boolean(props.selection?.saved))
@@ -47,8 +54,19 @@ function updateAmount(value) {
   >
     <div class="ex-top">
       <span class="ex-name">{{ preset.name }}</span>
-      <span v-if="isSaved" class="ex-flag saved">已记录</span>
-      <span v-else-if="isSelected" class="ex-flag">✓</span>
+      <span class="ex-top-right">
+        <button
+          v-if="video"
+          class="ex-video-btn"
+          type="button"
+          title="查看教学视频"
+          @click.stop="videoVisible = true"
+        >
+          ▶ 教学
+        </button>
+        <span v-if="isSaved" class="ex-flag saved">已记录</span>
+        <span v-else-if="isSelected" class="ex-flag">✓</span>
+      </span>
     </div>
 
     <span v-if="preset.note" class="ex-note">{{ preset.note }}</span>
@@ -70,6 +88,47 @@ function updateAmount(value) {
     <span v-else class="ex-burn muted">
       默认 {{ preset.base_amount }}{{ preset.unit }} · 约 {{ baseBurn }} kcal
     </span>
+
+    <el-dialog
+      v-model="videoVisible"
+      :title="`${preset.name} · ${video?.title || '教学视频'}`"
+      width="680px"
+      destroy-on-close
+      align-center
+      class="ex-video-dialog"
+    >
+      <div class="ex-video-wrap">
+        <video
+          v-if="video?.type === 'file'"
+          :src="videoSrc"
+          controls
+          autoplay
+          muted
+          loop
+          playsinline
+          class="ex-video-player"
+        ></video>
+        <iframe
+          v-else
+          :src="videoSrc"
+          scrolling="no"
+          frameborder="no"
+          allowfullscreen="true"
+          class="ex-video-player"
+        ></iframe>
+      </div>
+      <template #footer>
+        <div class="ex-video-foot">
+          <span class="ex-video-ref">
+            训练方法参考：
+            <a :href="video?.moocUrl || MOOC_COURSE_URL" target="_blank" rel="noopener">
+              浙江大学 MOOC《体能》{{ video?.moocLabel ? '· ' + video.moocLabel : '' }}
+            </a>
+          </span>
+          <el-button type="primary" size="small" @click="videoVisible = false">关闭</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -112,6 +171,64 @@ function updateAmount(value) {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.ex-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ex-video-btn {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--primary-ink);
+  font-size: 10.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color .16s ease, color .16s ease;
+}
+
+.ex-video-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.ex-video-wrap {
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+}
+
+.ex-video-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+
+.ex-video-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ex-video-ref {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ex-video-ref a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.ex-video-ref a:hover {
+  text-decoration: underline;
 }
 
 .ex-name {
