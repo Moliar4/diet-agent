@@ -8,6 +8,15 @@ export function updateUserProfile(userId, data) {
   return request({ url: `/users/${userId}`, method: 'put', data })
 }
 
+export function getWeatherAdvice(city) {
+  return request({
+    url: '/weather/sports-advice',
+    method: 'get',
+    params: city ? { city } : {},
+    timeout: 10000
+  })
+}
+
 export function saveHealthReport(data) {
   return request({ url: '/user/health-report', method: 'post', data })
 }

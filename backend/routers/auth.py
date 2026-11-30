@@ -25,6 +25,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         height_cm=payload.height_cm,
         weight_kg=payload.weight_kg,
         target_weight_kg=payload.target_weight_kg,
+        city=payload.city,
         health_goals=payload.health_goals or [],
     )
     db.add(user)

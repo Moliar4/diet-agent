@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   height_cm        FLOAT        NULL,
   weight_kg        FLOAT        NULL,
   target_weight_kg FLOAT        NULL COMMENT '目标体重 kg',
+  city             VARCHAR(50)  NULL COMMENT '所在城市（天气采集融合用）',
   health_goals     JSON         NULL,
   created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

@@ -28,6 +28,8 @@ class User(Base):
     height_cm = Column(Float, nullable=True)
     weight_kg = Column(Float, nullable=True)
     target_weight_kg = Column(Float, nullable=True)
+    # 所在城市（注册时选择）：用于天气 API 采集，融合进运动建议
+    city = Column(String(50), nullable=True)
     health_goals = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

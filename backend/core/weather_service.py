@@ -65,14 +65,51 @@ def _unavailable(reason: str) -> Dict[str, Any]:
     }
 
 
-async def get_sports_advice() -> Dict[str, Any]:
-    """拉取实时天气并融合成运动建议。任何异常都降级，不向上抛。"""
+# GeoAPI 与天气 API 是两个域名，城市名 → 坐标需要先查 GeoAPI
+_GEO_BASE_URL = "https://geoapi.qweather.com"
+
+
+async def resolve_city(city_name: str, key: str) -> Optional[str]:
+    """把中文城市名解析成和风天气 location（"经度,纬度"）。解析失败返回 None。"""
+    if not city_name.strip():
+        return None
+    try:
+        async with httpx.AsyncClient(timeout=6) as client:
+            resp = await client.get(
+                f"{_GEO_BASE_URL}/v2/city/lookup",
+                params={"location": city_name.strip(), "key": key},
+                headers={"Accept-Encoding": "gzip"},
+            )
+            payload = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return None
+    if str(payload.get("code")) != "200" or not payload.get("location"):
+        return None
+    loc = payload["location"][0]
+    return f"{loc.get('lon')},{loc.get('lat')}"
+
+
+async def get_sports_advice(city: Optional[str] = None) -> Dict[str, Any]:
+    """拉取实时天气并融合成运动建议。任何异常都降级，不向上抛。
+
+    city：用户所在城市（如「西安」）。优先用用户城市，解析失败或未传
+    则回退到 WEATHER_LOCATION 配置（默认北京坐标）。
+    """
     key = (settings.WEATHER_API_KEY or "").strip()
     if not key or key.lower() in PLACEHOLDER_KEYS:
         return _unavailable(
             "未配置 WEATHER_API_KEY（和风天气 https://dev.qweather.com 免费注册），"
             "配置后此接口自动生效"
         )
+
+    location = settings.WEATHER_LOCATION
+    resolved_city = None
+    if city:
+        resolved = await resolve_city(city, key)
+        if resolved:
+            location = resolved
+            resolved_city = city.strip()
+        # 解析失败不报错，静默回退默认城市
 
     try:
         async with httpx.AsyncClient(timeout=6) as client:
@@ -99,7 +136,8 @@ async def get_sports_advice() -> Dict[str, Any]:
 
     return {
         "available": True,
-        "location": settings.WEATHER_LOCATION,
+        "location": location,
+        "city": resolved_city,
         "weather": {
             "text": text,
             "temp": temp,

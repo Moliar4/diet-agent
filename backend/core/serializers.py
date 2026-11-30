@@ -33,6 +33,7 @@ def user_dict(user: User) -> dict:
         "height_cm": user.height_cm,
         "weight_kg": user.weight_kg,
         "target_weight_kg": user.target_weight_kg,
+        "city": user.city,
         "health_goals": user.health_goals or [],
         "bmi": user.bmi,
     }

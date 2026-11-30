@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getLatestPlan } from '../api/plan'
-import { getUserProfile, updateUserProfile } from '../api/user'
+import { getUserProfile, updateUserProfile, getWeatherAdvice } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
 import StatTile from '../components/StatTile.vue'
@@ -33,6 +33,7 @@ const savingWeight = ref(false)
 const plan = ref(null)
 const weight = ref(loadWeight())
 const mealLogs = ref([])
+const weather = ref(null)
 
 const weekdayIndex = (new Date().getDay() + 6) % 7
 
@@ -112,6 +113,16 @@ async function load() {
         current: profile.weight_kg ?? weight.value.current,
         target: profile.target_weight_kg ?? weight.value.target
       }
+      // 天气 API（外部数据源）：按用户注册时选择的城市拉取运动建议，
+      // 接口降级（未配 Key / 网络异常）时静默隐藏横幅，不影响主流程
+      if (profile.city) {
+        try {
+          const w = await getWeatherAdvice(profile.city)
+          if (w?.available) weather.value = w
+        } catch {
+          /* 天气失败不影响页面 */
+        }
+      }
     }
     mealLogs.value = getTodayMealLogs()
   } catch (error) {
@@ -160,6 +171,17 @@ onMounted(load)
         <el-icon><Camera /></el-icon>
         拍照分析这顿饭
       </el-button>
+    </section>
+
+    <section v-if="weather" class="weather-banner">
+      <span class="weather-city">{{ weather.city || '当前城市' }}</span>
+      <span class="weather-main">
+        {{ weather.weather.text }} {{ weather.weather.temp }}℃
+        <template v-if="weather.weather.feels_like != null">
+          · 体感 {{ weather.weather.feels_like }}℃
+        </template>
+      </span>
+      <span class="weather-tip">{{ weather.advice.message }}</span>
     </section>
 
     <section class="stat-grid">
@@ -294,6 +316,31 @@ onMounted(load)
 </template>
 
 <style scoped>
+.weather-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: linear-gradient(120deg, rgba(15, 157, 110, .10), rgba(15, 157, 110, .04));
+  border: 1px solid rgba(15, 157, 110, .16);
+  font-size: 13px;
+}
+
+.weather-city {
+  font-weight: 700;
+  color: var(--primary, #0f9d6e);
+}
+
+.weather-main {
+  font-weight: 600;
+}
+
+.weather-tip {
+  color: var(--muted, #6b7280);
+}
+
 .hello-row {
   display: flex;
   align-items: flex-end;

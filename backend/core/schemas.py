@@ -12,6 +12,7 @@ class UserCreate(BaseModel):
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    city: Optional[str] = Field(default=None, max_length=50, description="所在城市，用于天气融合")
     health_goals: Optional[list[str]] = None
 
 
@@ -22,6 +23,7 @@ class UserUpdate(BaseModel):
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    city: Optional[str] = Field(default=None, max_length=50, description="所在城市，用于天气融合")
     health_goals: Optional[list[str]] = None
 
 
