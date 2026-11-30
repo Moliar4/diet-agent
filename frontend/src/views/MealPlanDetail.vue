@@ -402,6 +402,9 @@ onMounted(load)
                     </span>
 
                     <strong class="option-name">{{ option.dish_name }}</strong>
+                    <span v-if="option.portion_hint" class="option-portion">
+                      {{ option.portion_hint }}
+                    </span>
 
                     <ul class="option-items">
                       <li
@@ -752,6 +755,14 @@ onMounted(load)
   font-size: 13.5px;
   font-weight: 650;
   line-height: 1.5;
+}
+
+.option-portion {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--primary-ink);
 }
 
 .option-items {

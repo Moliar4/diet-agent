@@ -13,6 +13,7 @@ from ..core import ocr_client
 from ..core.config import settings
 from ..core.database import get_db
 from ..core.models import HealthReport, User
+from ..core.ocr_service import get_supported_indicators
 from ..core.responses import ok
 from ..core.schemas import HealthReportIn, SimpleHealthReportIn
 from ..core.security import get_current_user_id, require_self
@@ -99,7 +100,7 @@ def _parse_fields(text: str) -> dict:
             continue
         raw = match.group(1)
         value = float(raw)
-        if field in ("systolic_bp", "diastolic_bp"):
+        if field in INT_FIELDS:
             value = int(value)
         extracted[field] = value
     return extracted
@@ -115,7 +116,7 @@ def _to_number(value) -> Optional[float]:
 
 
 def _coerce_fields(data) -> dict:
-    """把视觉模型返回的 JSON 校验成合法指标。"""
+    """把视觉模型返回的 JSON 或正则结果校验成合法指标。"""
     if not isinstance(data, dict):
         return {}
     extracted = {}
@@ -139,7 +140,24 @@ def _fields_from_reply(reply: Optional[str]) -> dict:
     if not reply:
         return {}
     extracted = _coerce_fields(extract_json(reply))
-    return extracted or _parse_fields(reply)
+    return extracted or _coerce_fields(_parse_fields(reply))
+
+
+@router.get("/supported-indicators")
+def supported_indicators():
+    """返回 OCR 支持识别的检验指标列表，供前端展示输入规范引导。
+
+    注意：此路由必须定义在 /{user_id} 动态路由之前，否则会被 {user_id} 匹配拦截。
+    """
+    return ok(
+        {
+            "indicators": get_supported_indicators(),
+            "supported_types": ["生化检验单", "血常规检验单"],
+            "unsupported_types": ["CT影像", "核磁共振", "X光片", "超声影像"],
+            "hint": "支持生化/血常规检验单，请勿上传 CT/核磁影像",
+        },
+        "支持的检验指标列表",
+    )
 
 
 @router.post("/{user_id}")
@@ -241,6 +259,12 @@ async def upload_report(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id),
 ):
+    """上传体检报告图片/PDF，使用 OCR 识别结构化指标。
+
+    有文字层的 PDF 先用 pypdf 解析；扫描版 PDF 用 PyMuPDF 逐页渲染，
+    再交给视觉模型按固定 JSON 提取。识别不到指标时返回 400 和明确提示，
+    不回填最近报告或示例数值。
+    """
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in ALLOWED_SUFFIXES:
         raise HTTPException(status_code=400, detail=ALLOWED_EXT_TEXT)
@@ -261,17 +285,16 @@ async def upload_report(
     extracted = {}
 
     if is_pdf:
-        # 有文字层的 PDF 直接正则解析。
         text = _extract_pdf_text(content)
         if text:
-            extracted = _parse_fields(text)
+            extracted = _coerce_fields(_parse_fields(text))
         # 扫描版 PDF 没有文字层：逐页渲染成图片，交给视觉模型按 JSON 提取。
         if not extracted:
             pages = await ocr_client.extract_pdf_pages(content)
             for page in pages:
                 extracted.update(_fields_from_reply(page))
             if not extracted and pages:
-                extracted = _parse_fields("\n".join(pages))
+                extracted = _coerce_fields(_parse_fields("\n".join(pages)))
     else:
         reply = await ocr_client.extract_text(content, file.content_type)
         extracted = _fields_from_reply(reply)
@@ -289,15 +312,12 @@ async def upload_report(
             )
         raise HTTPException(status_code=400, detail=detail)
 
-    summary = (
-        f"已从 PDF 中识别 {len(extracted)} 项指标，请核对后保存"
-        if is_pdf
-        else f"已从图片中识别 {len(extracted)} 项指标，请核对后保存"
-    )
-
     recognized_fields = [
         FIELD_LABELS[field] for field in extracted if field in FIELD_LABELS
     ]
+    summary = (
+        f"已从 {'PDF' if is_pdf else '图片'} 中识别 {len(recognized_fields)} 项指标，请核对后保存"
+    )
 
     return ok(
         {

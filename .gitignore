@@ -19,6 +19,12 @@ dist/
 .DS_Store
 Thumbs.db
 
+# WorkBuddy 本地项目数据
+.workbuddy/
+
+# 部署时临时打包的源码包
+diet-agent-src.tar.gz
+
 # 图片上传测试（保留文件夹但忽略文件）
 backend/static/uploads/*
 !backend/static/uploads/.gitkeep

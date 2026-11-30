@@ -1,0 +1,108 @@
+# ============================================================
+# AI 营养师 Agent - 云端部署 docker-compose
+# ============================================================
+# 用途：在云服务器 ECS 上一键拉起 MySQL 和 ChromaDB 容器
+# 使用方法（同学 D 执行）：
+#   1. 将此文件上传到云服务器
+#   2. docker-compose up -d
+#   3. 确认服务正常后，将公网 IP、账号密码发给同学 B 和 C
+#
+# 安全组（入方向）需开放的端口：
+#   - 22   (SSH 登录)
+#   - 8000 (后端网页，见 docs/ecs-deploy-steps.md)
+#   - 3306 / 8080 仅在临时放行时开，平时保持关闭
+#
+# ChromaDB 宿主机端口用 8080（容器内仍是 8000），避开后端的 8000。
+# .env 里的 CHROMA_PORT 必须与此处一致（8080）。
+# ============================================================
+
+# openEuler 20.03 自带仓库的 docker-compose 是 1.22（只支持到 3.7），
+# 因此这里用 3.7；v2 版 compose 同样兼容。
+version: "3.7"
+
+services:
+  # ---- 云端 MySQL ----
+  mysql:
+    image: mysql:8.0
+    container_name: diet-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-diet_root_2026}
+      MYSQL_DATABASE: diet_agent
+      MYSQL_USER: ${MYSQL_USER:-diet_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-diet_password_2026}
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+      - --max_connections=200
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- 云端 ChromaDB 向量库 ----
+  chromadb:
+    # 固定版本：Docker Hub 上没有 latest 标签；0.5.23 与本地 chromadb 客户端一致，
+    # 且支持 linux/arm64（本机 ECS 是 aarch64），心跳接口为 /api/v1/heartbeat
+    image: chromadb/chroma:0.5.23
+    container_name: diet-chromadb
+    restart: always
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+      PERSIST_DIRECTORY: /chroma/chroma
+    ports:
+      - "8080:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---- 后端 + 前端（FastAPI 托管 frontend/dist）----
+  # 老师同学访问 http://113.44.128.140:8000 即完整网页
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: diet-backend
+    # Docker 18.09 的默认 seccomp 策略在 aarch64 上会拦截 Python 建线程所需的
+    # clone 调用，导致 can't start new thread（每个请求都 500）。放开即可。
+    security_opt:
+      - seccomp=unconfined
+    # aarch64 上 uvloop 0.23 会 SIGTRAP 崩溃（退出码 133），
+    # 用标准 asyncio 事件循环绕开，uvicorn[standard] 装了 uvloop 但不启用。
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --loop asyncio
+    restart: always
+    depends_on:
+      - mysql
+      - chromadb
+    ports:
+      - "8000:8000"
+    environment:
+      # 容器网络内用服务名互访，不走公网、不受安全组 3306/8080 限制
+      DATABASE_URL: mysql+pymysql://diet_user:${MYSQL_PASSWORD:-diet_password_2026}@mysql:3306/diet_agent?charset=utf8mb4
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION_NAME: nutrition_knowledge
+      SERVE_FRONTEND: "true"
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://open.bigmodel.cn/api/paas/v4/}
+      LLM_MODEL: ${LLM_MODEL:-glm-4-flash}
+      VISION_MODEL: ${VISION_MODEL:-glm-4v-flash}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-prod}
+      CORS_ORIGINS: '["http://113.44.128.140:8000","http://localhost:8000"]'
+
+volumes:
+  mysql_data:
+  chroma_data:

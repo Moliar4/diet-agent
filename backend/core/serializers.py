@@ -112,12 +112,19 @@ def _enrich_days(days: list) -> list:
 
 def plan_detail(plan: MealPlan) -> dict:
     data = plan.plan_data or {}
+    days = data.get("days", [])
+    # 确保每个菜品都包含 portion_hint 字段
+    for day in days:
+        for meal in day.get("meals", []):
+            for option in meal.get("options", []):
+                if "portion_hint" not in option:
+                    option["portion_hint"] = ""
     return {
         "id": plan.id,
         "title": plan.title,
         "health_summary": plan.health_summary or {},
         "nutrition_goals": plan.nutrition_goals or {},
-        "days": _enrich_days(data.get("days", [])),
+        "days": _enrich_days(days),
         "shopping_list": plan.shopping_list or [],
         "created_at": plan.created_at.isoformat() if plan.created_at else None,
     }

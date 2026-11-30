@@ -143,3 +143,34 @@ class IotState(Base):
     weight = Column(Float, default=65.5)
     steps = Column(Integer, default=8500)
     last_sync_time = Column(String(40), nullable=True)
+
+
+class FoodPortion(Base):
+    """具象化分量映射库。
+
+    将常见食物的「视觉单位」（一拳头、一掌心、一捧等）与克重、卡路里对应起来，
+    让 Agent 输出的食谱不再写「米饭 150g」，而是输出「一拳头大小的米饭（约150g）」。
+
+    核心字段：
+    - food_name:     食物名称（如「米饭」「鸡胸肉」）
+    - visual_unit:   视觉单位描述（如「拳头」「掌心」「捧」「碗」）
+    - unit_label:    完整的具象化描述（如「一拳头米饭」「一个掌心鸡胸肉」）
+    - gram_weight:   该视觉单位对应的克重
+    - calories:      该克重对应的大卡
+    - category:      食物分类（主食/蛋白质/蔬菜/水果/其他）
+    - icon:          前端展示用的图标标识
+    """
+    __tablename__ = "food_portions"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    food_name = Column(String(50), nullable=False, index=True)
+    visual_unit = Column(String(20), nullable=False)
+    unit_label = Column(String(100), nullable=False)
+    gram_weight = Column(Float, nullable=False)
+    calories = Column(Float, nullable=False)
+    protein = Column(Float, nullable=True)
+    carbs = Column(Float, nullable=True)
+    fat = Column(Float, nullable=True)
+    category = Column(String(20), nullable=False, default="其他")
+    icon = Column(String(20), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
