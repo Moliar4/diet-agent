@@ -9,7 +9,9 @@ WORKDIR /app
 
 # 先装依赖，利用 Docker 层缓存（只装核心依赖，Agent/向量库有内置降级）
 COPY backend/requirements.txt /app/backend/requirements.txt
-RUN pip install --no-cache-dir -r /app/backend/requirements.txt \
+# --progress-bar off：ARM 小规格 ECS 线程数受限，pip 的 rich 进度条会
+# 抛 "RuntimeError: can't start new thread"，关掉进度条即可正常安装。
+RUN pip install --no-cache-dir --progress-bar off -r /app/backend/requirements.txt \
     -i https://pypi.tuna.tsinghua.edu.cn/simple
 
 # 复制业务代码：保持 backend/、agent/、frontend/dist/ 三级结构

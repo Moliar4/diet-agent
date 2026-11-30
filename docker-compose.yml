@@ -76,6 +76,9 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     container_name: diet-backend
+    # aarch64 上 uvloop 0.23 会 SIGTRAP 崩溃（退出码 133），
+    # 用标准 asyncio 事件循环绕开，uvicorn[standard] 装了 uvloop 但不启用。
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --loop asyncio
     restart: always
     depends_on:
       - mysql
