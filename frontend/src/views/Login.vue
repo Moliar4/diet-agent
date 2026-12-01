@@ -14,8 +14,8 @@ const user = useUserStore()
 const formRef = ref(null)
 const loading = ref(false)
 const form = reactive({
-  username: 'testuser',
-  password: 'password123'
+  username: 'demo',
+  password: 'demo123'
 })
 
 const rules = {
@@ -114,7 +114,11 @@ async function submit() {
         </el-form>
 
         <p class="switch-line">还没有账号？<router-link to="/register">立即注册</router-link></p>
-        <p class="mock-tip">演示账号已预填，直接点击登录即可。</p>
+        <div class="demo-hint">
+          <div class="demo-hint-title">公共试用账号</div>
+          <div class="demo-hint-account">demo / demo123</div>
+          <div class="demo-hint-desc">已预置体检 + 偏好 + 一周食谱，直接登录即可体验完整功能</div>
+        </div>
       </section>
     </div>
   </div>
@@ -288,11 +292,35 @@ async function submit() {
   font-weight: 600;
 }
 
-.mock-tip {
-  margin-top: 26px;
+.demo-hint {
+  margin-top: 22px;
+  padding: 14px 18px;
+  border: 1px dashed #0f9d6e;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(15, 157, 110, .06), rgba(15, 157, 110, .02));
   text-align: center;
+}
+
+.demo-hint-title {
   font-size: 11px;
-  color: #9aac9f;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #0a7d57;
+}
+
+.demo-hint-account {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0a4a35;
+  font-family: "SF Mono", "Consolas", monospace;
+  letter-spacing: .03em;
+}
+
+.demo-hint-desc {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #5f7369;
 }
 
 @media (max-width: 820px) {
