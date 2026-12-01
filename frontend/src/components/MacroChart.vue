@@ -30,12 +30,15 @@ function render() {
   const targets = props.macros.map((m) => m.target)
   const values = props.macros.map((m) => m.value)
   const maxTarget = Math.max(...targets, 1)
+  const maxValue = Math.max(...values, 1)
+  // xAxis 上限取「实际值与目标值的最大者」×1.15，给标签留空间，超标时绿色条不会顶满
+  const axisMax = Math.round(Math.max(maxValue, maxTarget) * 1.15)
 
   chart.setOption({
     grid: { left: 78, right: 76, top: 6, bottom: 6 },
     xAxis: {
       type: 'value',
-      max: Math.round(maxTarget * 1.18),
+      max: axisMax,
       show: false
     },
     yAxis: {
@@ -52,19 +55,7 @@ function render() {
         silent: true,
         data: targets,
         itemStyle: { color: '#e7f1ec', borderRadius: 99 },
-        // 数值标签挂在灰色目标轨道末端（整条轨道的右侧），避免压在轨道上
-        label: {
-          show: true,
-          position: 'right',
-          distance: 10,
-          fontSize: 11,
-          color: '#71847a',
-          formatter: (params) => {
-            const value = props.macros[params.dataIndex]?.value ?? 0
-            const target = props.macros[params.dataIndex]?.target ?? 0
-            return `${value} / ${target} g`
-          }
-        }
+        label: { show: false }
       },
       {
         type: 'bar',
@@ -75,7 +66,18 @@ function render() {
           value,
           itemStyle: { color: colors[index % colors.length], borderRadius: 99 }
         })),
-        label: { show: false }
+        // 标签挂在绿色实际值条末端右侧，超标时也不会被自身遮挡
+        label: {
+          show: true,
+          position: 'right',
+          distance: 8,
+          fontSize: 11,
+          color: '#43564c',
+          formatter: (params) => {
+            const target = props.macros[params.dataIndex]?.target ?? 0
+            return `${params.value} / ${target} g`
+          }
+        }
       }
     ]
   })
