@@ -5,6 +5,10 @@ import { CITY_OPTIONS } from '../constants/cities'
 const props = defineProps({
   current: { type: Number, default: 62 },
   target: { type: Number, default: 58 },
+  goalType: { type: String, default: 'lose' },
+  trainingIntensity: { type: String, default: 'medium' },
+  activity: { type: String, default: 'light' },
+  targetDate: { type: String, default: '' },
   city: { type: String, default: '' },
   loading: { type: Boolean, default: false }
 })
@@ -14,14 +18,22 @@ const emit = defineEmits(['save'])
 const form = reactive({
   current: props.current,
   target: props.target,
+  goal_type: props.goalType,
+  training_intensity: props.trainingIntensity,
+  activity: props.activity,
+  target_date: props.targetDate,
   city: props.city
 })
 
 watch(
-  () => [props.current, props.target, props.city],
-  ([current, target, city]) => {
+  () => [props.current, props.target, props.goalType, props.trainingIntensity, props.activity, props.targetDate, props.city],
+  ([current, target, goalType, trainingIntensity, activity, targetDate, city]) => {
     form.current = current
     form.target = target
+    form.goal_type = goalType
+    form.training_intensity = trainingIntensity
+    form.activity = activity
+    form.target_date = targetDate
     form.city = city
   }
 )
@@ -41,6 +53,10 @@ function save() {
   emit('save', {
     current: Number(form.current),
     target: Number(form.target),
+    goal_type: form.goal_type,
+    training_intensity: form.goal_type === 'gain_muscle' ? form.training_intensity : null,
+    activity_level: form.activity,
+    target_date: form.target_date || null,
     city: (form.city || '').trim()
   })
 }
@@ -54,6 +70,18 @@ function save() {
     </div>
 
     <div class="weight-body">
+      <label class="weight-field">
+        <span class="field-label">体重目标</span>
+        <div class="field-input city-input">
+          <el-select v-model="form.goal_type" style="width: 150px">
+            <el-option label="减脂" value="lose" />
+            <el-option label="维持体重" value="maintain" />
+            <el-option label="增肌" value="gain_muscle" />
+            <el-option label="增重" value="gain_weight" />
+          </el-select>
+        </div>
+      </label>
+
       <label class="weight-field">
         <span class="field-label">当前体重</span>
         <div class="field-input">
@@ -99,12 +127,48 @@ function save() {
           </el-select>
         </div>
       </label>
+
+      <label class="weight-field">
+        <span class="field-label">活动水平</span>
+        <div class="field-input city-input">
+          <el-select v-model="form.activity" style="width: 150px">
+            <el-option label="久坐" value="sedentary" />
+            <el-option label="轻活动" value="light" />
+            <el-option label="中等活动" value="moderate" />
+            <el-option label="高活动" value="high" />
+          </el-select>
+        </div>
+      </label>
+
+      <label v-if="form.goal_type === 'gain_muscle'" class="weight-field">
+        <span class="field-label">训练强度</span>
+        <div class="field-input city-input">
+          <el-select v-model="form.training_intensity" style="width: 150px">
+            <el-option label="低强度" value="low" />
+            <el-option label="中等强度" value="medium" />
+            <el-option label="高强度" value="high" />
+          </el-select>
+        </div>
+      </label>
+
+      <label v-if="form.goal_type !== 'maintain'" class="weight-field">
+        <span class="field-label">目标日期</span>
+        <div class="field-input city-input">
+          <el-date-picker
+            v-model="form.target_date"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="选择目标日期"
+            style="width: 150px"
+          />
+        </div>
+      </label>
     </div>
 
     <div class="weight-summary">{{ gapText }}</div>
 
     <div class="weight-foot">
-      <span class="hint">城市用于个性化运动天气建议</span>
+      <span class="hint">修改后点保存，额度与预计日期会重算</span>
       <el-button type="primary" size="small" :loading="loading" @click="save">
         保存
       </el-button>

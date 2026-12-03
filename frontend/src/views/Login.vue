@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { login } from '../api/auth'
+import { isMockMode, setMockMode } from '../api/request'
 import { useUserStore } from '../stores/user'
 import logo from '../assets/logo.png'
 
@@ -17,6 +18,7 @@ const form = reactive({
   username: 'demo',
   password: 'demo123'
 })
+const demoMode = ref(isMockMode())
 
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
@@ -30,6 +32,7 @@ async function submit() {
 
   loading.value = true
   try {
+    setMockMode(demoMode.value)
     const data = await login(form)
     user.setAuth({
       token: data.token,
@@ -118,6 +121,13 @@ async function submit() {
           <div class="demo-hint-title">公共试用账号</div>
           <div class="demo-hint-account">demo / demo123</div>
           <div class="demo-hint-desc">已预置体检 + 偏好 + 一周食谱，直接登录即可体验完整功能</div>
+          <div class="demo-switch">
+            <span>演示模式（Mock 数据）</span>
+            <el-switch v-model="demoMode" />
+          </div>
+          <div class="demo-hint-desc">
+            关闭后走本地真实后端；注册的新账号始终使用真实数据。
+          </div>
         </div>
       </section>
     </div>
@@ -321,6 +331,18 @@ async function submit() {
   margin-top: 4px;
   font-size: 11px;
   color: #5f7369;
+}
+
+.demo-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(15, 157, 110, .3);
+  font-size: 11.5px;
+  color: #0a4a35;
 }
 
 @media (max-width: 820px) {

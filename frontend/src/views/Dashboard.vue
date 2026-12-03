@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getLatestPlan, generatePlan } from '../api/plan'
-import { getUserProfile, updateUserProfile, getWeatherAdvice } from '../api/user'
+import { getUserProfile, updateUserProfile, getWeatherAdvice, getWeightTrend } from '../api/user'
 import { useUserStore } from '../stores/user'
 import { getTodayMealLogs } from '../utils/dailyLog'
 import { foodEmoji, mealEmoji } from '../utils/emoji'
@@ -35,10 +35,12 @@ const loading = ref(true)
 const savingWeight = ref(false)
 const generatingPlan = ref(false)
 const plan = ref(null)
+const profile = ref(null)
 const weight = ref(loadWeight())
 const mealLogs = ref([])
 const weather = ref(null)
 const city = ref('')
+const trend = ref(null)
 
 const weekdayIndex = (new Date().getDay() + 6) % 7
 
@@ -47,7 +49,13 @@ const today = computed(() => {
   return plan.value.days[weekdayIndex] || plan.value.days[0]
 })
 
-const target = computed(() => plan.value?.target_calories || 1400)
+const targetPlan = computed(() => profile.value?.target_plan || null)
+const target = computed(() => targetPlan.value?.daily_calories || plan.value?.target_calories || 1400)
+const planTarget = computed(() => plan.value?.target_calories || 0)
+const planOutdated = computed(() =>
+  Boolean(plan.value && targetPlan.value && Math.abs(target.value - planTarget.value) >= 50)
+)
+const activity = computed(() => profile.value?.activity_level || 'light')
 
 const planConsumed = computed(() => {
   if (!today.value) return 0
@@ -122,18 +130,20 @@ const greeting = computed(() => {
 async function load() {
   loading.value = true
   try {
-    const [planData, profile] = await Promise.all([
+    const [planData, profileData] = await Promise.all([
       getLatestPlan(),
       user.userId ? getUserProfile(user.userId) : Promise.resolve(null)
     ])
     plan.value = planData
-    if (profile) {
+    profile.value = profileData
+    if (profileData) {
       weight.value = {
-        current: profile.weight_kg ?? weight.value.current,
-        target: profile.target_weight_kg ?? weight.value.target
+        current: profileData.weight_kg ?? weight.value.current,
+        target: profileData.target_weight_kg ?? weight.value.target
       }
-      city.value = profile.city ?? ''
+      city.value = profileData.city ?? ''
       await loadWeather()
+      await loadTrend()
     }
     mealLogs.value = getTodayMealLogs()
   } catch (error) {
@@ -141,6 +151,19 @@ async function load() {
   } finally {
     loading.value = false
   }
+}
+
+async function loadTrend() {
+  if (!user.userId) return
+  try {
+    trend.value = await getWeightTrend(user.userId)
+  } catch {
+    trend.value = null
+  }
+}
+
+function scrollToWeight() {
+  document.getElementById('weight-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 }
 
 // 天气 API（外部数据源）：按用户所在城市拉取运动建议，
@@ -164,23 +187,35 @@ async function handleSaveWeight(values) {
   }
   savingWeight.value = true
   try {
-    const profile = await updateUserProfile(user.userId, {
+    const oldTarget = target.value
+    const updated = await updateUserProfile(user.userId, {
       weight_kg: values.current,
       target_weight_kg: values.target,
+      goal_type: values.goal_type,
+      training_intensity: values.training_intensity,
+      activity_level: values.activity_level,
+      target_date: values.target_date || null,
       city: values.city || null
     })
+    profile.value = updated
     weight.value = {
-      current: profile.weight_kg ?? values.current,
-      target: profile.target_weight_kg ?? values.target
+      current: updated.weight_kg ?? values.current,
+      target: updated.target_weight_kg ?? values.target
     }
-    const cityChanged = (profile.city ?? '') !== city.value
-    city.value = profile.city ?? ''
+    const cityChanged = (updated.city ?? '') !== city.value
+    city.value = updated.city ?? ''
     localStorage.setItem(WEIGHT_KEY, JSON.stringify(weight.value))
     if (cityChanged) {
       // 城市变了立即刷新天气横幅；没配好时静默隐藏
       await loadWeather()
     }
-    ElMessage.success(cityChanged ? '资料已更新' : '体重已更新')
+    const newTarget = updated.target_plan?.daily_calories
+    if (newTarget && oldTarget && Math.abs(newTarget - oldTarget) >= 50) {
+      ElMessage.warning(`每日额度已更新为 ${newTarget} kcal，建议重新生成计划`)
+    } else {
+      ElMessage.success(cityChanged ? '资料已更新' : '体重已更新')
+    }
+    await loadTrend()
   } catch (error) {
     ElMessage.error(error.message || '保存失败，请稍后再试')
   } finally {
@@ -193,7 +228,12 @@ async function handleGeneratePlan() {
   generatingPlan.value = true
   try {
     plan.value = await generatePlan()
-    ElMessage.success('一周食谱已生成')
+    const warnings = plan.value?.warnings || plan.value?.health_summary?.warnings
+    if (warnings?.length) {
+      ElMessage.warning(warnings[0])
+    } else {
+      ElMessage.success('一周食谱已生成')
+    }
   } catch (error) {
     ElMessage.error(error.message || '生成失败，请稍后再试')
   } finally {
@@ -226,6 +266,23 @@ onMounted(load)
         </template>
       </span>
       <span class="weather-tip">{{ weather.advice.message }}</span>
+    </section>
+
+    <section v-if="trend" class="weight-reminder" :class="trend.status">
+      <div class="weight-reminder-text">
+        <strong v-if="trend.status === 'stale'">体重数据已过期</strong>
+        <strong v-else-if="trend.status === 'due'">该更新体重了</strong>
+        <strong v-else>体重趋势</strong>
+        <span>{{ trend.message }}</span>
+      </div>
+      <el-button
+        v-if="trend.status === 'due' || trend.status === 'stale'"
+        link
+        type="primary"
+        @click="scrollToWeight"
+      >
+        去记录
+      </el-button>
     </section>
 
     <section class="stat-grid">
@@ -272,6 +329,13 @@ onMounted(load)
       />
     </section>
 
+    <div v-if="planOutdated" class="plan-outdated">
+      <span>每日额度已按新资料更新为 {{ target }} kcal，当前食谱仍是旧方案。</span>
+      <el-button link type="primary" :loading="generatingPlan" @click="handleGeneratePlan">
+        重新生成计划
+      </el-button>
+    </div>
+
     <section class="grid-2">
       <div class="card">
         <div class="card-head">
@@ -281,6 +345,39 @@ onMounted(load)
         <div class="chart-body">
           <CalorieRing :consumed="consumed" :target="target" />
           <MacroChart :macros="macros" />
+        </div>
+        <div v-if="targetPlan" class="target-breakdown">
+          <div class="target-line">
+            {{ targetPlan.goal_label }} · 每日推荐热量摄入 {{ target }} kcal
+          </div>
+          <div v-if="targetPlan.goal_type === 'lose'" class="target-sub">
+            每日推荐热量缺口 {{ targetPlan.deficit }} kcal
+            = 每日热量消耗 {{ targetPlan.tdee }} − 推荐热量摄入 {{ target }}
+          </div>
+          <div v-else-if="targetPlan.goal_type === 'maintain'" class="target-sub">
+            维持体重：每日摄入 = 每日热量消耗 {{ targetPlan.tdee }} kcal
+          </div>
+          <div v-else class="target-sub">
+            每日推荐热量盈余 {{ targetPlan.surplus }} kcal
+            = 推荐热量摄入 {{ target }} − 每日热量消耗 {{ targetPlan.tdee }}
+          </div>
+          <div class="target-sub">
+            {{ targetPlan.activity_label }} · 预计每周
+            {{ targetPlan.weekly_change_kg >= 0 ? '增' : '减' }}
+            {{ Math.abs(targetPlan.weekly_change_kg) }} kg
+            <template v-if="targetPlan.goal_type !== 'maintain'">
+              · 目标 {{ targetPlan.target_date }}
+            </template>
+          </div>
+          <div v-if="targetPlan.capped || targetPlan.floor_applied || targetPlan.goal_mismatch" class="target-warn">
+            <template v-if="targetPlan.goal_mismatch">
+              目标体重与目标类型不一致，请检查体重目标。
+            </template>
+            <template v-else>
+              目标偏快：已按{{ targetPlan.floor_applied ? '基础代谢下限' : '安全上限' }}调整，
+              实际达成约 {{ targetPlan.projected_date }}。
+            </template>
+          </div>
         </div>
       </div>
 
@@ -325,8 +422,13 @@ onMounted(load)
 
     <section class="grid-2 bottom-grid">
       <WeightPanel
+        id="weight-panel"
         :current="weight.current"
         :target="weight.target"
+        :goal-type="profile?.goal_type || targetPlan?.goal_type || 'lose'"
+        :training-intensity="profile?.training_intensity || targetPlan?.training_intensity || 'medium'"
+        :activity="activity"
+        :target-date="profile?.target_date || targetPlan?.target_date || ''"
         :city="city"
         :loading="savingWeight"
         @save="handleSaveWeight"
@@ -380,6 +482,86 @@ onMounted(load)
 </template>
 
 <style scoped>
+.target-breakdown {
+  margin: 0 20px 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4faf7;
+  border: 1px solid rgba(15, 157, 110, .18);
+  font-size: 12px;
+  color: #40544b;
+}
+
+.target-line {
+  font-weight: 600;
+  color: #0b6b4d;
+}
+
+.target-line span {
+  font-weight: 400;
+  color: #52655c;
+}
+
+.target-sub {
+  margin-top: 4px;
+  color: #52655c;
+}
+
+.target-warn {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #a0661c;
+}
+
+.plan-outdated {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff8ec;
+  border: 1px solid #f0d7ad;
+  font-size: 12.5px;
+  color: #8a5a16;
+}
+
+.weight-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #f4faf7;
+  border: 1px solid rgba(15, 157, 110, .18);
+  font-size: 12.5px;
+  color: #40544b;
+}
+
+.weight-reminder.due {
+  background: #fff8ec;
+  border-color: #f0d7ad;
+  color: #8a5a16;
+}
+
+.weight-reminder.stale {
+  background: #fdf1ef;
+  border-color: #e8c1b8;
+  color: #9a4b3d;
+}
+
+.weight-reminder-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.weight-reminder-text strong {
+  font-weight: 700;
+}
+
 .weather-banner {
   display: flex;
   align-items: center;
