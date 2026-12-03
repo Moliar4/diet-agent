@@ -1,15 +1,41 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Lock, Message, User } from '@element-plus/icons-vue'
 import { register } from '../api/auth'
+import { previewTarget } from '../api/user'
+import { setMockMode } from '../api/request'
 import { CITY_OPTIONS } from '../constants/cities'
 import logo from '../assets/logo.png'
 
 // 注册分两步：先建账号，再填体征（性别/年龄/身高/体重/目标体重/城市/健康目标）。
 // 体征数据注册时入库，登录后 BMI、热量目标、天气建议、食谱推荐立即有数据可用。
-const HEALTH_GOAL_OPTIONS = ['减脂', '增肌', '控糖', '控压', '控尿酸', '均衡饮食']
+const HEALTH_GOAL_OPTIONS = ['控糖', '控压', '控脂', '控尿酸', '均衡饮食']
+const GOAL_OPTIONS = [
+  { value: 'lose', label: '减脂', desc: '目标体重低于当前' },
+  { value: 'maintain', label: '维持体重', desc: '不增不减，稳定体重' },
+  { value: 'gain_muscle', label: '增肌', desc: '小幅盈余，配合力量训练' },
+  { value: 'gain_weight', label: '增重', desc: '偏瘦人群，稳步涨体重' }
+]
+const TRAINING_OPTIONS = [
+  { value: 'low', label: '低强度', desc: '每周 1–2 次，轻/中强度' },
+  { value: 'medium', label: '中等强度', desc: '每周 3–4 次，中等强度' },
+  { value: 'high', label: '高强度', desc: '每周 5 次以上，力量训练' }
+]
+const ACTIVITY_OPTIONS = [
+  { value: 'sedentary', label: '久坐', desc: '办公室为主，几乎不运动' },
+  { value: 'light', label: '轻活动', desc: '每周 1–3 次散步或轻运动' },
+  { value: 'moderate', label: '中等活动', desc: '每周 3–5 次运动' },
+  { value: 'high', label: '高活动', desc: '体力工作或每周 6–7 次训练' }
+]
+
+function isoAfterWeeks(weeks) {
+  const d = new Date()
+  d.setDate(d.getDate() + weeks * 7)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 
 const router = useRouter()
 const formRef = ref(null)
@@ -26,6 +52,10 @@ const form = reactive({
   height_cm: null,
   weight_kg: null,
   target_weight_kg: null,
+  goal_type: '',
+  training_intensity: 'medium',
+  activity_level: 'light',
+  target_date: isoAfterWeeks(12),
   city: '',
   health_goals: []
 })
@@ -59,7 +89,13 @@ const rules = {
   age: [{ required: true, message: '请输入年龄', trigger: 'blur' }],
   height_cm: [{ required: true, message: '请输入身高', trigger: 'blur' }],
   weight_kg: [{ required: true, message: '请输入当前体重', trigger: 'blur' }],
-  target_weight_kg: [{ required: true, message: '请输入目标体重', trigger: 'blur' }]
+  target_weight_kg: [{ required: true, message: '请输入目标体重', trigger: 'blur' }],
+  goal_type: [{ required: true, message: '请选择体重目标', trigger: 'change' }],
+  activity_level: [{ required: true, message: '请选择活动水平', trigger: 'change' }],
+  target_date: [{ validator: (rule, value, callback) => {
+    if (form.goal_type !== 'maintain' && !value) callback(new Error('请选择目标日期'))
+    else callback()
+  }, trigger: 'change' }]
 }
 
 // 实时 BMI 预览（身高体重填完即出）
@@ -88,6 +124,60 @@ const goalGapText = computed(() => {
   return Number(gap) > 0 ? `计划减重 ${gap} kg` : `计划增重 ${Math.abs(gap)} kg`
 })
 
+function onGoalChange(value) {
+  const w = Number(form.weight_kg)
+  if (!w) return
+  if (value === 'maintain') {
+    form.target_weight_kg = w
+    form.target_date = ''
+  } else if (value === 'lose') {
+    form.target_weight_kg = Math.max(20, Math.round((w - 5) * 10) / 10)
+    if (!form.target_date) form.target_date = isoAfterWeeks(12)
+  } else if (value === 'gain_muscle') {
+    form.target_weight_kg = Math.round((w + 2) * 10) / 10
+    if (!form.target_date) form.target_date = isoAfterWeeks(12)
+  } else if (value === 'gain_weight') {
+    form.target_weight_kg = Math.round((w + 5) * 10) / 10
+    if (!form.target_date) form.target_date = isoAfterWeeks(12)
+  }
+}
+
+const targetPreview = ref(null)
+const previewLoading = ref(false)
+let previewTimer = null
+
+async function loadPreview() {
+  if (!form.goal_type || !form.weight_kg || !form.target_weight_kg || !form.height_cm || !form.age) return
+  previewLoading.value = true
+  try {
+    targetPreview.value = await previewTarget({
+      gender: form.gender || null,
+      age: form.age,
+      height_cm: form.height_cm,
+      weight_kg: form.weight_kg,
+      target_weight_kg: form.target_weight_kg,
+      goal_type: form.goal_type,
+      training_intensity: form.training_intensity,
+      activity_level: form.activity_level,
+      target_date: form.target_date || null
+    })
+  } catch {
+    targetPreview.value = null
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+watch(
+  () => [form.gender, form.age, form.height_cm, form.weight_kg, form.target_weight_kg, form.goal_type, form.training_intensity, form.activity_level, form.target_date],
+  () => {
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(loadPreview, 300)
+  }
+)
+
+onMounted(loadPreview)
+
 async function nextStep() {
   if (!formRef.value || loading.value) return
   const valid = await formRef.value
@@ -109,6 +199,8 @@ async function submit() {
 
   loading.value = true
   try {
+    // 注册始终写真实后端；避免演示模式把新账号写进 Mock
+    setMockMode(false)
     await register({
       username: form.username,
       email: form.email,
@@ -118,6 +210,10 @@ async function submit() {
       height_cm: form.height_cm || null,
       weight_kg: form.weight_kg || null,
       target_weight_kg: form.target_weight_kg || null,
+      goal_type: form.goal_type,
+      training_intensity: form.goal_type === 'gain_muscle' ? form.training_intensity : null,
+      activity_level: form.activity_level,
+      target_date: form.goal_type === 'maintain' ? null : form.target_date,
       city: form.city || null,
       health_goals: form.health_goals.length ? form.health_goals : null
     })
@@ -227,6 +323,17 @@ async function submit() {
 
           <!-- 第 2 步：体征信息 -->
           <template v-else>
+            <el-form-item label="你的体重目标" prop="goal_type">
+              <el-radio-group v-model="form.goal_type" size="large" @change="onGoalChange">
+                <el-radio-button v-for="g in GOAL_OPTIONS" :key="g.value" :value="g.value">
+                  {{ g.label }}
+                </el-radio-button>
+              </el-radio-group>
+              <div class="goal-desc">
+                {{ GOAL_OPTIONS.find((g) => g.value === form.goal_type)?.desc || '请选择目标，系统会按目标计算热量' }}
+              </div>
+            </el-form-item>
+
             <el-form-item label="性别" prop="gender">
               <el-radio-group v-model="form.gender" size="large">
                 <el-radio-button value="男">男</el-radio-button>
@@ -290,9 +397,79 @@ async function submit() {
               </el-form-item>
             </div>
 
+            <el-form-item
+              v-if="form.goal_type !== 'gain_muscle'"
+              label="日常活动水平（按典型一周选）"
+              prop="activity_level"
+            >
+              <el-select v-model="form.activity_level" size="large" style="width: 100%">
+                <el-option
+                  v-for="a in ACTIVITY_OPTIONS"
+                  :key="a.value"
+                  :label="`${a.label} · ${a.desc}`"
+                  :value="a.value"
+                />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="form.goal_type === 'gain_muscle'" label="训练强度" prop="training_intensity">
+              <el-select v-model="form.training_intensity" size="large" style="width: 100%">
+                <el-option
+                  v-for="t in TRAINING_OPTIONS"
+                  :key="t.value"
+                  :label="`${t.label} · ${t.desc}`"
+                  :value="t.value"
+                />
+              </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="form.goal_type !== 'maintain'" label="目标达成日期" prop="target_date">
+              <el-date-picker
+                v-model="form.target_date"
+                type="date"
+                size="large"
+                value-format="YYYY-MM-DD"
+                placeholder="选择目标日期"
+                style="width: 100%"
+              />
+            </el-form-item>
+
             <div v-if="bmi" class="preview-box">
               <div class="preview-main">{{ bmiLabel }}</div>
               <div v-if="goalGapText" class="preview-sub">{{ goalGapText }}</div>
+            </div>
+
+            <div v-if="targetPreview" class="plan-preview">
+              <div class="plan-preview-main">
+                {{ targetPreview.goal_label }} · 每日推荐热量摄入 {{ targetPreview.daily_calories }} kcal
+                <span v-if="previewLoading" class="plan-loading">计算中…</span>
+              </div>
+              <div v-if="targetPreview.goal_type === 'lose'" class="plan-preview-sub">
+                每日推荐热量缺口 {{ targetPreview.deficit }} kcal
+                = 每日热量消耗 {{ targetPreview.tdee }} − 推荐热量摄入 {{ targetPreview.daily_calories }}
+              </div>
+              <div v-else-if="targetPreview.goal_type === 'maintain'" class="plan-preview-sub">
+                维持体重：每日摄入 = 每日消耗 {{ targetPreview.tdee }} kcal
+              </div>
+              <div v-else class="plan-preview-sub">
+                每日推荐热量盈余 {{ targetPreview.surplus }} kcal
+                = 推荐热量摄入 {{ targetPreview.daily_calories }} − 每日消耗 {{ targetPreview.tdee }}
+              </div>
+              <div class="plan-preview-sub">
+                {{ targetPreview.activity_label }} · 预计每周
+                {{ targetPreview.weekly_change_kg >= 0 ? '增' : '减' }}
+                {{ Math.abs(targetPreview.weekly_change_kg) }} kg
+                <template v-if="targetPreview.goal_type !== 'maintain'">
+                  · 约 {{ targetPreview.projected_date }} 达成
+                </template>
+              </div>
+              <div v-if="targetPreview.capped || targetPreview.floor_applied" class="plan-preview-warn">
+                目标偏快：已按安全上限调整，
+                实际达成日期会晚于你选的日期。
+              </div>
+              <div v-if="targetPreview.goal_mismatch" class="plan-preview-warn">
+                目标体重与目标类型不一致，请检查目标体重。
+              </div>
             </div>
 
             <el-form-item label="健康目标（可多选，用于食谱个性化）">
@@ -531,6 +708,46 @@ async function submit() {
   margin-top: 3px;
   font-size: 12px;
   color: var(--muted);
+}
+
+.plan-preview {
+  margin: 2px 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f3faf7;
+  border: 1px solid rgba(15, 157, 110, .24);
+}
+
+.plan-preview-main {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b6b4d;
+}
+
+.plan-loading {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.plan-preview-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #52655c;
+}
+
+.plan-preview-warn {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #a0661c;
+}
+
+.goal-desc {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .btn-row {

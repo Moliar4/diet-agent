@@ -145,7 +145,7 @@ onMounted(load)
               <span class="plan-when" :class="{ today: plan.today }">
                 {{ plan.relative }}
               </span>
-              <span class="pill">{{ goalOf(plan).toLocaleString() }} kcal / 天</span>
+              <span class="pill">生成时 {{ goalOf(plan).toLocaleString() }} kcal / 天</span>
             </span>
             <span class="plan-summary">
               {{ plan.health_summary?.summary || '按你的体征与偏好生成的均衡周食谱。' }}

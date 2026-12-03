@@ -78,6 +78,7 @@ def _legacy_payload(plan: MealPlan) -> dict:
     payload["plan_id"] = plan.id
     payload["week_start"] = _monday_of_week()
     payload["summary"] = (plan.health_summary or {}).get("summary", "")
+    payload["warnings"] = (plan.health_summary or {}).get("warnings", [])
     payload["target_calories"] = (plan.nutrition_goals or {}).get(
         "daily_calories", 1400
     )
@@ -92,7 +93,10 @@ async def generate_for_user(
     current_user_id: int = Depends(get_current_user_id),
 ):
     require_self(user_id, current_user_id)
-    plan = await _create_plan(db, user_id, payload.plan_name if payload else None)
+    try:
+        plan = await _create_plan(db, user_id, payload.plan_name if payload else None)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ok(plan_detail(plan), "食谱生成成功")
 
 
@@ -145,7 +149,10 @@ async def generate_plan_legacy(
     db: Session = Depends(get_db),
     current_user_id: int = Depends(get_current_user_id),
 ):
-    plan = await _create_plan(db, current_user_id)
+    try:
+        plan = await _create_plan(db, current_user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return ok(_legacy_payload(plan), "计划生成成功")
 
 

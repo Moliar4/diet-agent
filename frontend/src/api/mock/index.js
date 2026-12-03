@@ -16,6 +16,11 @@ const formatDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.g
 const formatDateTime = (d) =>
   `${formatDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`
 
+// 后端时间字段是 UTC naive，Mock 生成的 created_at 也必须用 UTC，
+// 否则前端按 UTC 解析后会多出 8 小时，出现“未来时间”。
+const utcDateTime = (d = new Date()) =>
+  d.toISOString().slice(0, 19).replace('T', ' ')
+
 function mondayOfThisWeek() {
   const d = new Date()
   const offset = (d.getDay() + 6) % 7
@@ -317,8 +322,90 @@ const MOCK_USER = {
   height_cm: 165,
   weight_kg: 62,
   target_weight_kg: 58,
-  health_goals: ['减脂', '控糖'],
+  goal_type: 'lose',
+  training_intensity: 'medium',
+  activity_level: 'light',
+  target_date: '2027-03-01',
+  health_goals: ['控糖'],
   bmi: 22.8
+}
+
+function mockTargetPlan(user) {
+  const weight = Number(user.weight_kg || 65)
+  const height = Number(user.height_cm || 170)
+  const age = Number(user.age || 30)
+  const male = String(user.gender || '').includes('男') || user.gender === 'male'
+  const factors = { sedentary: 1.2, light: 1.375, moderate: 1.55, high: 1.725 }
+  const trainingFactors = { low: 1.375, medium: 1.55, high: 1.725 }
+  const goalType = user.goal_type || (Number(user.target_weight_kg || weight) < weight ? 'lose' : 'maintain')
+  const intensity = user.training_intensity || 'medium'
+  const factor = goalType === 'gain_muscle'
+    ? (trainingFactors[intensity] || 1.55)
+    : (factors[user.activity_level] || 1.375)
+  const bmr = 10 * weight + 6.25 * height - 5 * age + (male ? 5 : -161)
+  const tdee = bmr * factor
+  const targetWeight = Number(user.target_weight_kg || weight)
+  const today = new Date()
+  const goalDate = user.target_date ? new Date(`${user.target_date}T00:00:00`) : new Date(today.getTime() + 84 * 864e5)
+  const days = Math.max(1, Math.round((goalDate - today) / 864e5))
+  const diff = targetWeight - weight
+  let required = 0
+  let deficit = 0
+  let surplus = 0
+  let cap = 0
+  if (goalType === 'lose' && diff < 0) {
+    required = (-diff * 7700) / days
+    cap = Math.min(750, 0.01 * weight * 7700 / 7)
+    deficit = Math.min(required, cap)
+  } else if (goalType === 'gain_muscle' && diff > 0) {
+    required = (diff * 7700) / days
+    cap = ({ low: 150, medium: 250, high: 350 })[intensity] || 250
+    surplus = Math.min(required, cap)
+  } else if (goalType === 'gain_weight' && diff > 0) {
+    required = (diff * 7700) / days
+    cap = 500
+    surplus = Math.min(required, cap)
+  }
+  const floor = male ? 1500 : 1200
+  let intake = tdee
+  if (goalType === 'lose') intake = Math.max(Math.max(floor, bmr), tdee - deficit)
+  else if (goalType === 'gain_muscle' || goalType === 'gain_weight') intake = tdee + surplus
+  const daily = Math.max(50, Math.round(intake / 50) * 50)
+  deficit = Math.max(0, tdee - daily)
+  surplus = Math.max(0, daily - tdee)
+  const weekly = (surplus - deficit) * 7 / 7700
+  const needDays = Math.abs(diff) > 0.1 && Math.abs(surplus - deficit) > 0
+    ? (Math.abs(diff) * 7700) / Math.abs(surplus - deficit)
+    : 0
+  const projected = new Date(today.getTime() + needDays * 864e5)
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  const proteinRate = goalType === 'gain_muscle'
+    ? ({ low: 1.6, medium: 1.8, high: 2.0 })[intensity] || 1.8
+    : goalType === 'gain_weight' ? 1.6 : 1.3
+  const protein = Math.min(Math.round(weight * proteinRate), Math.round(weight * 2.2))
+  return {
+    daily_calories: daily,
+    bmr: Math.round(bmr), tdee: Math.round(tdee),
+    goal_type: goalType,
+    goal_label: ({ lose: '减脂', maintain: '维持体重', gain_muscle: '增肌', gain_weight: '增重' })[goalType] || '减脂',
+    training_intensity: goalType === 'gain_muscle' ? intensity : null,
+    activity_level: user.activity_level || 'light',
+    activity_label: goalType === 'gain_muscle' ? `增肌 · ${intensity}` : (({ sedentary: '久坐', light: '轻活动', moderate: '中等活动', high: '高活动' })[user.activity_level] || '轻活动'),
+    required_deficit: goalType === 'lose' ? Math.round(required) : 0,
+    deficit: Math.round(deficit),
+    required_surplus: goalType.startsWith('gain') ? Math.round(required) : 0,
+    surplus: Math.round(surplus),
+    weekly_change_kg: Math.round(weekly * 100) / 100,
+    weekly_loss_kg: Math.round(Math.max(0, -weekly) * 100) / 100,
+    protein_g: protein,
+    projected_date: iso(projected), target_date: iso(goalDate),
+    floor_applied: goalType === 'lose' && tdee - deficit < Math.max(floor, bmr),
+    capped: required > (deficit + surplus) + 1
+  }
+}
+
+function mockUserPayload() {
+  return { ...MOCK_USER, target_plan: mockTargetPlan(MOCK_USER) }
 }
 
 const MOCK_REPORT = {
@@ -484,15 +571,31 @@ export async function mockAdapter(config) {
     return ok(null, '打卡成功，已计入今日复盘')
   }
 
+  if (method === 'post' && url === '/users/target-preview') {
+    const payload = config.data || {}
+    return ok(mockTargetPlan({ ...MOCK_USER, ...payload }), '试算完成')
+  }
+
+  if (method === 'get' && /^\/users\/\d+\/weight-trend$/.test(url)) {
+    return ok({
+      status: 'ok',
+      days_since_update: 2,
+      latest_weight: MOCK_USER.weight_kg,
+      trend_kg: -0.3,
+      suggestion_kcal: 0,
+      message: '近两周体重变化 -0.30kg，节奏接近目标，暂不调整。'
+    })
+  }
+
   if (method === 'get' && /^\/users\/\d+$/.test(url)) {
-    return ok({ ...MOCK_USER })
+    return ok(mockUserPayload())
   }
 
   if (method === 'put' && /^\/users\/\d+$/.test(url)) {
     if (config.data && typeof config.data === 'object') {
       Object.assign(MOCK_USER, config.data)
     }
-    return ok({ ...MOCK_USER }, '资料已更新')
+    return ok(mockUserPayload(), '资料已更新')
   }
 
   if (method === 'get' && /^\/health\/\d+$/.test(url)) {
@@ -530,7 +633,7 @@ export async function mockAdapter(config) {
       planName,
       ['高血糖', '高尿酸'],
       '已根据最新体征和口味偏好生成，每餐提供 3 个可替换选项。',
-      formatDateTime(new Date())
+      utcDateTime()
     )
     state.plans.unshift(plan)
     return ok(plan, '食谱生成成功')

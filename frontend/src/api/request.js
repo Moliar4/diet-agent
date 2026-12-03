@@ -1,7 +1,19 @@
 import axios from 'axios'
 import { mockAdapter } from './mock'
 
-const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
+const ENV_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+
+// 演示模式：登录页可切换，默认跟随 .env；切换后立即生效，无需改构建
+export function isMockMode() {
+  const saved = localStorage.getItem('diet_use_mock')
+  if (saved === 'true') return true
+  if (saved === 'false') return false
+  return ENV_MOCK
+}
+
+export function setMockMode(enabled) {
+  localStorage.setItem('diet_use_mock', enabled ? 'true' : 'false')
+}
 
 const service = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -44,7 +56,7 @@ function readableError(error) {
 }
 
 export async function request(config) {
-  if (useMock) {
+  if (isMockMode()) {
     return unwrap(await mockAdapter(config))
   }
   try {

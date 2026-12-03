@@ -8,6 +8,14 @@ export function updateUserProfile(userId, data) {
   return request({ url: `/users/${userId}`, method: 'put', data })
 }
 
+export function previewTarget(data) {
+  return request({ url: '/users/target-preview', method: 'post', data })
+}
+
+export function getWeightTrend(userId) {
+  return request({ url: `/users/${userId}/weight-trend`, method: 'get' })
+}
+
 export function getWeatherAdvice(city) {
   return request({
     url: '/weather/sports-advice',

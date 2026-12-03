@@ -12,6 +12,10 @@ class UserCreate(BaseModel):
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    goal_type: Optional[str] = Field(default=None, pattern="^(lose|maintain|gain_muscle|gain_weight)$")
+    training_intensity: Optional[str] = Field(default=None, pattern="^(low|medium|high)$")
+    activity_level: Optional[str] = Field(default=None, pattern="^(sedentary|light|moderate|high)$")
+    target_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     city: Optional[str] = Field(default=None, max_length=50, description="所在城市，用于天气融合")
     health_goals: Optional[list[str]] = None
 
@@ -23,6 +27,10 @@ class UserUpdate(BaseModel):
     height_cm: Optional[float] = Field(default=None, ge=50, le=250)
     weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
     target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    goal_type: Optional[str] = Field(default=None, pattern="^(lose|maintain|gain_muscle|gain_weight)$")
+    training_intensity: Optional[str] = Field(default=None, pattern="^(low|medium|high)$")
+    activity_level: Optional[str] = Field(default=None, pattern="^(sedentary|light|moderate|high)$")
+    target_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     city: Optional[str] = Field(default=None, max_length=50, description="所在城市，用于天气融合")
     health_goals: Optional[list[str]] = None
 
@@ -30,6 +38,20 @@ class UserUpdate(BaseModel):
 class LoginIn(BaseModel):
     username: str
     password: str
+
+
+class TargetPreviewIn(BaseModel):
+    """注册页实时试算，不写库。"""
+
+    gender: Optional[str] = None
+    age: Optional[int] = Field(default=None, ge=1, le=120)
+    height_cm: Optional[float] = Field(default=None, ge=50, le=250)
+    weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    target_weight_kg: Optional[float] = Field(default=None, ge=20, le=300)
+    goal_type: Optional[str] = Field(default="lose", pattern="^(lose|maintain|gain_muscle|gain_weight)$")
+    training_intensity: Optional[str] = Field(default="medium", pattern="^(low|medium|high)$")
+    activity_level: Optional[str] = Field(default="light", pattern="^(sedentary|light|moderate|high)$")
+    target_date: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class HealthReportIn(BaseModel):

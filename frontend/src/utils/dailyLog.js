@@ -6,6 +6,7 @@
 
 const STORAGE_KEY = 'diet_exercise_logs'
 const MEAL_KEY = 'diet_meal_logs'
+const DIET_CHECK_KEY = 'diet_daily_checks'
 const MAX_ENTRIES = 60
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -45,6 +46,10 @@ export function getTodayExerciseLogs() {
   return readList(STORAGE_KEY).filter((item) => item.date === today)
 }
 
+export function getAllExerciseLogs() {
+  return readList(STORAGE_KEY)
+}
+
 /**
  * 拍照分析成功即记一笔当日额外饮食，与计划三餐相加后用于概览与复盘。
  * `diet_exercise_logs` 之外的记录同样暂存本地。
@@ -70,4 +75,37 @@ export function addMealLog({ dish_name, calories, protein, carbs, fat, portion_f
 export function getTodayMealLogs() {
   const today = dateKey()
   return readList(MEAL_KEY).filter((item) => item.date === today)
+}
+
+export function getAllDietChecks() {
+  try {
+    const raw = localStorage.getItem(DIET_CHECK_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+export function getDietCheck(date = dateKey()) {
+  return getAllDietChecks()[date] ?? null
+}
+
+export function setDietCheck(value, date = dateKey()) {
+  const all = getAllDietChecks()
+  all[date] = value
+  localStorage.setItem(DIET_CHECK_KEY, JSON.stringify(all))
+  return all
+}
+
+export function saveDietSnapshot(snapshot, date = dateKey()) {
+  const all = getAllDietChecks()
+  all[date] = {
+    done: Boolean(snapshot.done),
+    consumed: Number(snapshot.consumed) || 0,
+    available: Number(snapshot.available) || 0,
+    updatedAt: new Date().toISOString()
+  }
+  localStorage.setItem(DIET_CHECK_KEY, JSON.stringify(all))
+  return all
 }

@@ -185,12 +185,31 @@ def _seed_demo(db: Session) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _migrate_sqlite_schema()
     db = SessionLocal()
     try:
         _seed_demo(db)
     finally:
         db.close()
     yield
+
+
+def _migrate_sqlite_schema() -> None:
+    """SQLite 没有自动加列：老库启动时补齐新增字段，不删数据。"""
+    if not settings.DATABASE_URL.startswith("sqlite"):
+        return
+    columns = {
+        "goal_type": "VARCHAR(20)",
+        "training_intensity": "VARCHAR(20)",
+        "activity_level": "VARCHAR(20) DEFAULT 'light'",
+        "target_date": "VARCHAR(10)",
+        "last_weight_update": "DATETIME",
+    }
+    with engine.begin() as conn:
+        existing = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)")}
+        for name, ddl in columns.items():
+            if name not in existing:
+                conn.exec_driver_sql(f"ALTER TABLE users ADD COLUMN {name} {ddl}")
 
 
 app = FastAPI(

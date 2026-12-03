@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS users (
   height_cm        FLOAT        NULL,
   weight_kg        FLOAT        NULL,
   target_weight_kg FLOAT        NULL COMMENT '目标体重 kg',
+  goal_type       VARCHAR(20)  NULL COMMENT 'lose/maintain/gain_muscle/gain_weight',
+  training_intensity VARCHAR(20) NULL COMMENT 'low/medium/high，仅增肌',
+  activity_level   VARCHAR(20)  NULL DEFAULT 'light' COMMENT '典型一周活动水平',
+  target_date      VARCHAR(10)  NULL COMMENT '目标达成日期 YYYY-MM-DD',
+  last_weight_update DATETIME   NULL COMMENT '上次更新体重时间',
   city             VARCHAR(50)  NULL COMMENT '所在城市（天气采集融合用）',
   health_goals     JSON         NULL,
   created_at    DATETIME     DEFAULT CURRENT_TIMESTAMP,
@@ -129,6 +134,19 @@ CREATE TABLE IF NOT EXISTS exercise_logs (
   CONSTRAINT fk_exercise_logs_user FOREIGN KEY (user_id)
     REFERENCES users(id) ON DELETE CASCADE,
   INDEX idx_exercise_logs_user (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 体重历史表（两周趋势判断）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS weight_logs (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  user_id     INT          NOT NULL,
+  weight_kg   FLOAT        NOT NULL,
+  source      VARCHAR(20)  NULL DEFAULT 'manual',
+  created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_weight_logs_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_weight_logs_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

@@ -4,6 +4,7 @@ from agent.food_portions import estimate_items
 
 from ..knowledge_base.portion_data import enrich_items, portion_hint_from_items
 from .models import HealthReport, MealPlan, TastePreference, User
+from .nutrition import compute_target
 
 REPORT_FIELDS = [
     "fasting_glucose",
@@ -33,9 +34,17 @@ def user_dict(user: User) -> dict:
         "height_cm": user.height_cm,
         "weight_kg": user.weight_kg,
         "target_weight_kg": user.target_weight_kg,
+        "goal_type": user.goal_type,
+        "training_intensity": user.training_intensity,
+        "activity_level": user.activity_level or "light",
+        "target_date": user.target_date,
+        "last_weight_update": (
+            user.last_weight_update.isoformat() if user.last_weight_update else None
+        ),
         "city": user.city,
         "health_goals": user.health_goals or [],
         "bmi": user.bmi,
+        "target_plan": compute_target(user),
     }
 
 

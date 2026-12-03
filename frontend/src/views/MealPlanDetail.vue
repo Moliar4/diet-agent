@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getMealPlanDetail } from '../api/reference'
 import { getExercisePresets, logExercise } from '../api/chat'
+import { getUserProfile } from '../api/user'
+import { useUserStore } from '../stores/user'
 import { addExerciseLog, getTodayExerciseLogs } from '../utils/dailyLog'
 import { formatDateTime } from '../utils/datetime'
 import ExercisePresetCard from '../components/ExercisePresetCard.vue'
@@ -14,9 +16,11 @@ import { rememberLastPlan } from '../utils/planNav'
 
 const route = useRoute()
 const router = useRouter()
+const user = useUserStore()
 
 const loading = ref(true)
 const plan = ref(null)
+const profile = ref(null)
 const activeDay = ref('')
 const picked = ref({})
 
@@ -26,7 +30,10 @@ const savingExercises = ref(false)
 
 const goals = computed(() => plan.value?.nutrition_goals || {})
 const issues = computed(() => plan.value?.health_summary?.issues || [])
-const target = computed(() => goals.value.daily_calories || 1400)
+const nutrition = computed(() => profile.value?.target_plan || goals.value)
+const target = computed(
+  () => nutrition.value.daily_calories || 1400
+)
 const todayLabel = computed(() => todayName())
 
 const selectedDay = computed(() => {
@@ -294,11 +301,13 @@ async function saveExercises(day) {
 async function load() {
   loading.value = true
   try {
-    const [planData, presets] = await Promise.all([
+    const [planData, presets, profileData] = await Promise.all([
       getMealPlanDetail(route.params.id),
-      getExercisePresets().catch(() => [])
+      getExercisePresets().catch(() => []),
+      user.userId ? getUserProfile(user.userId).catch(() => null) : Promise.resolve(null)
     ])
     plan.value = planData
+    profile.value = profileData
     rememberLastPlan(planData?.id || route.params.id)
     exercisePresets.value = Array.isArray(presets) ? presets : []
     activeDay.value = todayName()
@@ -343,15 +352,15 @@ onMounted(load)
           </div>
           <div class="goal-item">
             <span>蛋白质</span>
-            <strong>{{ goals.protein_g || '—' }}<small>g</small></strong>
+            <strong>{{ nutrition.protein_g || '—' }}<small>g</small></strong>
           </div>
           <div class="goal-item">
             <span>碳水</span>
-            <strong>{{ goals.carbs_g || '—' }}<small>g</small></strong>
+            <strong>{{ nutrition.carbs_g || '—' }}<small>g</small></strong>
           </div>
           <div class="goal-item">
             <span>脂肪</span>
-            <strong>{{ goals.fat_g || '—' }}<small>g</small></strong>
+            <strong>{{ nutrition.fat_g || '—' }}<small>g</small></strong>
           </div>
         </div>
       </section>
