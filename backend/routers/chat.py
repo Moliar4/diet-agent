@@ -16,7 +16,8 @@ from ..core.exercise_presets import (
     burn_for,
     duration_for,
 )
-from ..core.models import ExerciseLog, MealPlan, TastePreference
+from ..core.models import ExerciseLog, MealPlan, TastePreference, User
+from ..core.nutrition import compute_target
 from ..core.responses import ok
 from ..core.schemas import ExerciseLogIn
 from ..core.security import get_current_user_id
@@ -45,12 +46,14 @@ def _latest_plan(db: Session, user_id: int) -> Optional[MealPlan]:
 
 def _today_consumed(db: Session, user_id: int) -> tuple[int, int]:
     plan = _latest_plan(db, user_id)
+    user = db.get(User, user_id)
+    target = compute_target(user)["daily_calories"] if user else DEFAULT_TARGET
     if not plan:
-        return 0, DEFAULT_TARGET
+        return 0, target
 
     days = (plan.plan_data or {}).get("days", [])
     if not days:
-        return 0, (plan.nutrition_goals or {}).get("daily_calories", DEFAULT_TARGET)
+        return 0, target
 
     index = date.today().weekday()
     if index >= len(days):
@@ -62,7 +65,6 @@ def _today_consumed(db: Session, user_id: int) -> tuple[int, int]:
         if options:
             total += int(options[0].get("calories", 0))
 
-    target = int((plan.nutrition_goals or {}).get("daily_calories", DEFAULT_TARGET))
     return total, target
 
 

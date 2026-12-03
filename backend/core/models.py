@@ -28,6 +28,14 @@ class User(Base):
     height_cm = Column(Float, nullable=True)
     weight_kg = Column(Float, nullable=True)
     target_weight_kg = Column(Float, nullable=True)
+    goal_type = Column(String(20), nullable=True)  # lose/maintain/gain_muscle/gain_weight
+    training_intensity = Column(String(20), nullable=True)  # low/medium/high，仅增肌
+    # 典型一周的活动水平：sedentary/light/moderate/high
+    activity_level = Column(String(20), nullable=True, default="light")
+    # 目标达成日期（ISO 字符串，避免 SQLite/MySQL 日期类型差异）
+    target_date = Column(String(10), nullable=True)
+    # 上次更新体重时间，用于“数据已过期”提示
+    last_weight_update = Column(DateTime, nullable=True)
     # 所在城市（注册时选择）：用于天气 API 采集，融合进运动建议
     city = Column(String(50), nullable=True)
     health_goals = Column(JSON, nullable=True)
@@ -43,6 +51,9 @@ class User(Base):
     )
     meal_plans = relationship(
         "MealPlan", back_populates="user", cascade="all, delete-orphan"
+    )
+    weight_logs = relationship(
+        "WeightLog", back_populates="user", cascade="all, delete-orphan"
     )
 
     @property
@@ -136,6 +147,20 @@ class ExerciseLog(Base):
     duration = Column(String(50), nullable=False)
     calories_burn = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class WeightLog(Base):
+    """体重历史：用于两周趋势判断，而不是只看一个当前值。"""
+
+    __tablename__ = "weight_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    weight_kg = Column(Float, nullable=False)
+    source = Column(String(20), nullable=True, default="manual")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User", back_populates="weight_logs")
 
 
 class FoodPortion(Base):

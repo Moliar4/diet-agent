@@ -3,6 +3,7 @@ from typing import Any, Optional
 from agent.food_portions import estimate_items
 
 from ..knowledge_base.portion_data import enrich_items, portion_hint_from_items
+from ..knowledge_base.dish_db import DISHES
 from .rag_engine import detect_issues
 
 WEEK_DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -50,8 +51,18 @@ DINNERS = [
     {"dish_name": "三文鱼藜麦沙拉", "calories": 440, "protein": 32, "carbs": 32, "fat": 20, "tags": ["高嘌呤"]},
 ]
 
+# 结构化菜品库（8 大菜系 × 20 道 + 东北/西北/家常 + 12 早餐）覆盖上面的旧池子
+BREAKFASTS = [d for d in DISHES if d["meal_type"] == "早餐"]
+LUNCHES = [d for d in DISHES if d["meal_type"] == "午餐"]
+DINNERS = [d for d in DISHES if d["meal_type"] == "晚餐"]
 
-def _filter_pool(pool: list[dict], preferences: Any, issues: list[str]) -> list[dict]:
+
+def _filter_pool(
+    pool: list[dict],
+    preferences: Any,
+    issues: list[str],
+    use_cuisine: bool = True,
+) -> tuple[list[dict], str]:
     allergies = list(getattr(preferences, "allergies", None) or []) if preferences else []
     disliked = list(getattr(preferences, "disliked_foods", None) or []) if preferences else []
     avoided = [item for item in allergies + disliked if item]
@@ -65,14 +76,33 @@ def _filter_pool(pool: list[dict], preferences: Any, issues: list[str]) -> list[
             continue
         filtered.append(dish)
 
+    warning = ""
     if len(filtered) < 3:
-        filtered = list(pool)
+        warning = "当前忌口/过敏条件下可选菜品不足，部分餐次会重复；可放宽一条忌口后重新生成。"
+
+    # 菜系偏好：优先保留选中菜系；不足 6 道时再补充其它菜系，避免一周重复
+    selected = []
+    if use_cuisine and preferences:
+        selected = [
+            c for c in (getattr(preferences, "preferred_cuisines", None) or []) if c
+        ]
+    if selected:
+        preferred = [dish for dish in filtered if dish.get("cuisine") in selected]
+        if len(preferred) >= 3:
+            filtered = preferred
+        elif preferred:
+            rest = [dish for dish in filtered if dish not in preferred]
+            filtered = preferred + rest
+        else:
+            warning = f"所选菜系（{'、'.join(selected)}）暂未收录，已按其他菜系生成。"
+    if len(filtered) < 3 and not warning:
+        warning = "当前条件下可选菜品不足，部分餐次会重复；可放宽一条忌口后重新生成。"
 
     if "高血糖" in issues or "餐后血糖偏高" in issues:
         filtered.sort(key=lambda item: "低GI" not in item["tags"])
     if "高血压" in issues:
         filtered.sort(key=lambda item: "低盐" not in item["tags"])
-    return filtered
+    return filtered, warning
 
 
 def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
@@ -98,31 +128,15 @@ def _pick(pool: list[dict], start: int, count: int = 3) -> list[dict]:
 
 
 def _nutrition_goals(user: Any) -> dict:
-    weight = user.weight_kg or 65
-    height = user.height_cm or 170
-    age = user.age or 30
-    gender = (user.gender or "female").lower()
-    male = gender in ("male", "m", "男")
-    bmr = 10 * weight + 6.25 * height - 5 * age + (5 if male else -161)
-    tdee = bmr * 1.35
+    from .nutrition import compute_target
 
-    goals = " ".join(user.health_goals or [])
-    if "减脂" in goals or "weight_loss" in goals:
-        target = tdee - 400
-    elif "增肌" in goals:
-        target = tdee + 200
-    else:
-        target = tdee
-
-    target = max(1200, round(target / 50) * 50)
-    protein = round(weight * 1.3)
-    fat = round(target * 0.25 / 9)
-    carbs = max(50, round((target - protein * 4 - fat * 9) / 4))
+    result = compute_target(user)
     return {
-        "daily_calories": target,
-        "protein_g": protein,
-        "carbs_g": carbs,
-        "fat_g": fat,
+        "daily_calories": result["daily_calories"],
+        "protein_g": result["protein_g"],
+        "carbs_g": result["carbs_g"],
+        "fat_g": result["fat_g"],
+        "target_plan": result,
     }
 
 
@@ -228,9 +242,12 @@ def generate_plan(
     plan_name: Optional[str] = None,
 ) -> dict:
     issues = detect_issues(report)
-    breakfasts = _filter_pool(BREAKFASTS, preferences, issues)
-    lunches = _filter_pool(LUNCHES, preferences, issues)
-    dinners = _filter_pool(DINNERS, preferences, issues)
+    breakfasts, bw = _filter_pool(BREAKFASTS, preferences, issues, use_cuisine=False)
+    lunches, lw = _filter_pool(LUNCHES, preferences, issues)
+    dinners, dw = _filter_pool(DINNERS, preferences, issues)
+    warnings = [w for w in (bw, lw, dw) if w]
+    if not breakfasts or not lunches or not dinners:
+        raise ValueError("当前忌口/过敏条件下没有可选菜品，请放宽至少一条忌口后重试。")
 
     days = []
     for day_index, day_name in enumerate(WEEK_DAYS):
@@ -250,9 +267,13 @@ def generate_plan(
         ]
         days.append({"day": day_name, "meals": meals})
 
+    health = _health_summary(report, issues)
+    if warnings:
+        health["warnings"] = warnings
+
     return {
         "title": plan_name or "AI 智能周食谱",
-        "health_summary": _health_summary(report, issues),
+        "health_summary": health,
         "nutrition_goals": _nutrition_goals(user),
         "days": days,
         "shopping_list": build_shopping_list(days),

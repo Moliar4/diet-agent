@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from datetime import datetime
 
 from ..core.database import get_db
 from ..core.models import User
@@ -25,6 +26,11 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
         height_cm=payload.height_cm,
         weight_kg=payload.weight_kg,
         target_weight_kg=payload.target_weight_kg,
+        goal_type=payload.goal_type or "lose",
+        training_intensity=payload.training_intensity or "medium",
+        activity_level=payload.activity_level or "light",
+        target_date=payload.target_date,
+        last_weight_update=datetime.utcnow() if payload.weight_kg else None,
         city=payload.city,
         health_goals=payload.health_goals or [],
     )
